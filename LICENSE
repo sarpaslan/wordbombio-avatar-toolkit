@@ -1,0 +1,27 @@
+Word Bomb Avatar Toolkit License
+
+Copyright (c) 2026 Word Bomb (wordbomb.io). All rights reserved.
+
+You may install and use this package, unmodified or modified, only to build
+game modes and applications that run on Word Bomb (wordbomb.io), including
+testing and previewing them on your own machine.
+
+You may not:
+
+- use this package, its code or the avatar art it loads in any product,
+  website, game or service that does not run on Word Bomb;
+- redistribute, sell, sublicense or publish this package or its code on its
+  own or as part of another library, other than inside a Word Bomb game mode
+  bundle that loads it;
+- extract the avatar art, models or rendering code for use elsewhere.
+
+Word Bomb avatars, their art and their names remain the property of Word Bomb.
+Word Bomb may change or withdraw this license for future versions.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.

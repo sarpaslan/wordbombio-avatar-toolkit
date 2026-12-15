@@ -1,0 +1,202 @@
+# Word Bomb Avatar Toolkit
+
+Put players' real Word Bomb avatars in your Word Bomb game mode. `@wordbombio/avatar-toolkit` draws them in your own WebGL2 scene with every body color, hat, neck piece and face piece Word Bomb has, plays every emote and animation of Word Bomb's avatar rooms, and brings the rooms' name plates, emote fan, footsteps, dash dust, costumes and portraits. Its movement functions (walk, run, dash, sliding against walls) run inside your world's shared `step`, so they predict cleanly on every screen.
+
+The core SDK, [`@wordbombio/sdk`](https://github.com/sarpaslan/wordbombio-sdk), only hands your client each player's look (`wb.player(sid).look`, with `avatars: true` in `bot.mode`). Everything that turns a look into an avatar is here.
+
+![24 players with their own outfits and name plates](docs/crowd.png)
+
+## Install
+
+```sh
+npm install @wordbombio/avatar-toolkit @wordbombio/sdk
+```
+
+Your game mode's client runs sandboxed in Word Bomb and loads only files from its own bundle, so the toolkit's browser files go up with your client:
+
+```ts
+// server.ts
+import { clientFiles } from "@wordbombio/avatar-toolkit/files";
+import { WordBomb } from "@wordbombio/sdk";
+import def from "./client/world.js";
+
+const bot = await WordBomb.connect();
+bot.mode({ client: new URL("./client", import.meta.url), world: def, avatars: true, files: clientFiles() }, (game) => {
+  game.on("join", ({ player }) => game.world.spawn("walker", { owner: player.sid }));
+  game.on("leave", ({ player }) => game.world.drop(player.sid));
+});
+```
+
+`clientFiles()` ships the toolkit as `avatar-toolkit/` next to your files. An import map in your `index.html` lets your client import it by name, the same name Node uses for your world file on the server:
+
+```html
+<script type="importmap">{"imports":{"@wordbombio/avatar-toolkit":"./avatar-toolkit/index.js","@wordbombio/avatar-toolkit/move":"./avatar-toolkit/move.js"}}</script>
+<script type="module" src="main.js"></script>
+```
+
+For the SDK's preview, serve the same folder: `npx @wordbombio/sdk preview client --file avatar-toolkit=node_modules/@wordbombio/avatar-toolkit/dist/client`. The preview loads avatar art straight from `https://wordbomb.io`, so real avatars show with no setup.
+
+## Quick start
+
+The world file is shared code: your process and every client run it.
+
+```js
+// client/world.js
+import { dashed, emote, emoteFields, emoteInputs, moveFields, slide, walk } from "@wordbombio/avatar-toolkit/move";
+
+const SOLIDS = [{ x: 0, z: 0, r: 1.6 }, { x: 4, z: 3, w: 2.6, h: 0.7 }];
+const { fields, own } = emoteFields();
+
+export default {
+  axes: "xz",
+  input: { move: "stick", dash: "button", ...emoteInputs() },
+  cues: ["dash"],
+  kinds: {
+    walker: {
+      fields,
+      own: { ...own, ...moveFields(), face: "angle" },
+      step(me, input, w) {
+        emote(me, input);
+        const move = input.move;
+        if (move.x || move.y) me.face = w.kit.atan2(move.x, move.y);
+        walk(me, move, w, { speed: 5, dash: input.dash, face: me.face });
+        if (dashed(me)) w.cue("dash");
+        slide(me, SOLIDS, { bounds: { x0: -16, x1: 16, z0: -16, z1: 16 } });
+      },
+    },
+  },
+};
+```
+
+```js
+// client/main.js
+import { createAvatars, dashOnCue, followPlayers } from "@wordbombio/avatar-toolkit";
+import def from "./world.js";
+
+const canvas = document.querySelector("canvas");
+const gl = canvas.getContext("webgl2", { antialias: true });
+await wb.ready;
+const world = await wb.world(def);
+world.input.bind(canvas);
+
+const avatars = await createAvatars(gl);
+followPlayers(avatars, world, "walker", { emote: "emote" });
+avatars.plates(true);
+avatars.footsteps(wb.me.sid);
+avatars.fan(wb.me.sid, (name) => world.input.tap(name), { corner: "bottom-left" });
+dashOnCue(avatars, world);
+
+requestAnimationFrame(function frame(now) {
+  world.update(now);
+  const w = Math.round(canvas.clientWidth * devicePixelRatio);
+  const h = Math.round(canvas.clientHeight * devicePixelRatio);
+  if (canvas.width !== w || canvas.height !== h) {
+    canvas.width = w;
+    canvas.height = h;
+  }
+  gl.viewport(0, 0, canvas.width, canvas.height);
+  gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
+  const eye = avatars.camera(world.mine);
+  drawYourScene(eye.view, eye.projection);
+  avatars.draw(eye);
+  requestAnimationFrame(frame);
+});
+```
+
+`drawYourScene` stands for your own ground and props, drawn with the same matrices. That's the whole avatar side: everyone walks as their own avatar with a name plate, the fan (`Q`, `1` to `7`, or a tap) plays an emote that everyone sees, footsteps play Word Bomb's step sounds, and a dash stretches the avatar and kicks up dust.
+
+## How it fits together
+
+- **Looks** come from Word Bomb: `avatars: true` fills `wb.player(sid).look`, a short code like `"5.2.0.1"` (color, hat, neck, face).
+- **The renderer** is built from Word Bomb's own client code, the code its avatar rooms and houses draw with, so avatars here look and move exactly as they do there.
+- **Art loads by name.** Inside a room the toolkit asks Word Bomb's page for each file with `wb.asset(name)`: the body, the face atlas, only the pieces players wear (2 to 9 KB each) and a costume's file the first time it's asked for. The page answers from Word Bomb's own files and also hands over its current list of pieces, so clothing Word Bomb ships after your release still draws. Body colors are built into each toolkit release, so update the toolkit when Word Bomb adds colors: until then a new color draws as an old one (white past the last). Outside a room (`source: "files"`) it fetches the same files from `base`.
+- **GL state stays yours.** `draw` is one merged draw call for up to 48 avatars on your context, depth-tested against your scene, and every piece of WebGL state it touches is put back.
+
+## API
+
+### `createAvatars(target, options?)`
+
+`target` is your `WebGL2RenderingContext`, a canvas (its WebGL2 context is used or made), or `null` for no drawing (`image` still works). Resolves once the body and faces have loaded. `options`:
+
+| Option | Default | |
+|---|---|---|
+| `source` | `"auto"` | `"room"` (needs `wb.asset`), `"files"` (fetch from `base`), or `"auto"`: the room when there is one |
+| `base` | `"https://wordbomb.io"` | where `"files"` fetches from, like `"http://localhost:5173"` |
+| `labels` | Word Bomb's | emote names for the fan, `{ emotes, wave, cheer, ... }` |
+
+### `Avatars`
+
+| Member | |
+|---|---|
+| `add(id, look, name?, options?)` | adds or redresses an avatar, hidden until its first `set`; resolves once its pieces loaded. `options`: `costume` (`"monster"`), `size` (0.25 to 4), `eyes` (false sleeps a costume's eyes) |
+| `remove(id)` | |
+| `set(id, { x, y, z, yaw, speed, clip? })` | pose it; `yaw` 0 faces +z; without `clip` the speed picks idle, walk or run |
+| `follow(world, kind, look, name?, options?)` | keeps one avatar per owner of `kind` (or per entity with `by: "entity"`), synced on every `draw`; `pose(entity)` picks clips, `dress` gives `AvatarOptions`, `emote` names a field that holds 1 to 7 |
+| `draw(view, projection)` / `draw(camera(...))` | draws into your bound framebuffer after your scene |
+| `camera(follow)` | the rooms' camera: `{ view, projection }` gliding after a point |
+| `plates(on)` | name plates over named avatars |
+| `emote(id, name)` | plays one of `emotes`, or any of `clips` once, with its face; `null` stops |
+| `emotes`, `clips`, `costumes` | the 7 fan emotes, all 36 animations, the costumes |
+| `emoteLabel(name)` | an emote's name in the player's language |
+| `dash(id, seconds?)` | the dash stretch, determined face and a dust puff (0.2 s) |
+| `steps(id)` | footfalls so far |
+| `footsteps(listener, play?, options?)` | the rooms' footsteps; with no `play` they go to `wb.playSound` with Word Bomb's step sounds. `options`: `range`, `perSecond`, `full`, `silent`, `floor` (`"outdoor"`, `"indoor"`) |
+| `fan(id, pick, options?)` | the houses' emote fan as a fixed HUD button. `options`: `corner` (`"bottom-left"`, `"bottom-right"`, `"top-left"`, `"top-right"`, `"bottom"`), `x`, `y` (px from the edges), `size` (button px), `theme` (`plate`, `rim`, `accent`, `key`, `keyInk`, `keyRim`, `shadow`, `border`, `radius`), `className` |
+| `image(look, px, clip?, { costume, frame })` | an `ImageBitmap` of an avatar (8 to 512 px), `frame: "head"` for a portrait, for your menus and icons |
+| `glow(view?)`, `night(level)` | self-lit parts after your own lighting pass, and lighting for dark scenes |
+| `preload(costume)`, `dispose()` | |
+
+### Helpers
+
+- `followPlayers(avatars, world, kind, options?)`: `follow` with each owner's `wb.player(sid).look` and `.name`.
+- `dashOnCue(avatars, world, cue = "dash")`: plays `dash` on an owner's avatar when their entity fires the cue; returns the unsubscribe.
+- `catalog()`: every hat, neck and face piece, the color count, costumes, clips and emotes this build knows.
+- `emoteTiming(name)`: `{ seconds, face }` of an emote or clip.
+- `assetUrl(name, base?)`, `isAssetName(name)`, `roomHost()`, `filesHost(base?)`.
+
+### `@wordbombio/avatar-toolkit/move`
+
+Plain functions for your world's `step`, the same numbers on every machine (float32 steps, series trig).
+
+| | |
+|---|---|
+| `walk(me, stick, w, options?)` | accelerate, brake and cap: `speed` (6.4), `accel` (46), `friction` (14), `run` with `runSpeed`, `dash` with `dashSpeed` (15), `dashTicks` (4), `dashCooldown` (100) and `face` (dash that way when the stick is idle), `axes` |
+| `slide(me, solids, { r, bounds, when, axes })` | push out of circles `{ x, z, r }` and boxes `{ x, z, w, h }`, keep inside `bounds`, cancel velocity into them |
+| `emote(me, input, options?)` | the rooms' emote input: a pressed emote goes in the `emote` field for 15 ticks, then a 45 tick wait |
+| `moveFields(axes?)`, `emoteFields()`, `emoteInputs(names?)` | the fields and inputs to declare |
+| `dashed(me, options?)` | true on the tick a dash starts |
+| `sin`, `cos`, `atan2`, `EMOTES`, `WALK` | |
+
+### `@wordbombio/avatar-toolkit/files` (Node)
+
+`clientFiles(folder = "avatar-toolkit")` for `bot.mode({ files })`, `clientFolder`, `importMap(folder)`.
+
+## Gallery
+
+Every animation and emote, with its time:
+
+![Every clip and emote](docs/every-emote.png)
+
+Every worn piece:
+
+![Every worn piece](docs/every-outfit.png)
+
+Portraits and stills for your own UI:
+
+![Portraits](docs/portraits.png)
+
+The emote fan on a phone, the stone theme, and on a desktop:
+
+<img src="docs/fan-phone-open.png" width="260" alt="Emote fan open in the bottom-right corner of a phone"> <img src="docs/fan-phone-stone-left.png" width="260" alt="Emote fan with a stone theme"> <img src="docs/fan-desktop-open.png" width="520" alt="Emote fan on a desktop">
+
+Clips and a dash, and the Haunted House monster costume:
+
+<img src="docs/clips-and-dash.png" width="420" alt="Avatars walking, sitting, reading, swimming and dashing"> <img src="docs/costume.png" width="420" alt="The monster costume among avatars">
+
+## Building from source
+
+`npm run build` bundles the renderer from Word Bomb's client source next to this folder (`../wordbomb/client`, or `WORDBOMB_CLIENT`), with that checkout's Vite, and writes `dist/`. `npm test` runs the movement, catalog and asset name tests; `npm run typecheck` checks the types.
+
+## License
+
+For Word Bomb game modes only: you may use the toolkit to build games that run on Word Bomb, but not anywhere else. See [LICENSE](LICENSE).

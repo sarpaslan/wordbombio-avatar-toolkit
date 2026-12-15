@@ -1,0 +1,58 @@
+{
+  "name": "@wordbombio/avatar-toolkit",
+  "version": "0.1.0",
+  "description": "Draw Word Bomb avatars in your own Word Bomb game mode: 3D avatars in your WebGL2 scene, every emote and animation, name plates, the emote fan, footsteps, costumes, portraits and world-ready movement",
+  "keywords": [
+    "wordbomb",
+    "avatars",
+    "webgl2",
+    "game-mode",
+    "emotes"
+  ],
+  "homepage": "https://github.com/sarpaslan/wordbombio-avatar-toolkit#readme",
+  "bugs": {
+    "url": "https://github.com/sarpaslan/wordbombio-avatar-toolkit/issues"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/sarpaslan/wordbombio-avatar-toolkit.git"
+  },
+  "license": "SEE LICENSE IN LICENSE",
+  "type": "module",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "default": "./dist/client/index.js"
+    },
+    "./move": {
+      "types": "./dist/move.d.ts",
+      "default": "./dist/client/move.js"
+    },
+    "./files": {
+      "types": "./dist/files.d.ts",
+      "default": "./dist/files.js"
+    },
+    "./package.json": "./package.json"
+  },
+  "types": "./dist/index.d.ts",
+  "files": [
+    "dist",
+    "README.md",
+    "AGENTS.md",
+    "LICENSE"
+  ],
+  "sideEffects": false,
+  "engines": {
+    "node": ">=22.12"
+  },
+  "scripts": {
+    "build": "node scripts/build.mjs",
+    "typecheck": "tsc --noEmit",
+    "test": "node --import tsx --test \"test/**/*.test.ts\""
+  },
+  "devDependencies": {
+    "@types/node": "^22.8.4",
+    "tsx": "^4.19.2",
+    "typescript": "^5.9.0"
+  }
+}
