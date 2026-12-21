@@ -34,7 +34,7 @@ bot.mode({ client: new URL("./client", import.meta.url), world: def, avatars: tr
 <script type="module" src="main.js"></script>
 ```
 
-For the SDK's preview, serve the same folder: `npx @wordbombio/sdk preview client --file avatar-toolkit=node_modules/@wordbombio/avatar-toolkit/dist/client`. The preview loads avatar art straight from `https://wordbomb.io`, so real avatars show with no setup.
+For the SDK's preview, serve the same folder: `npx @wordbombio/sdk preview client --file avatar-toolkit=@wordbombio/avatar-toolkit/dist/client`. The SDK finds the package in `node_modules` from the folder you run it in upward, so this works in a workspace too (SDK 5.6 or later; before that, give the `node_modules/...` path). The preview loads avatar art straight from `https://wordbomb.io`, so real avatars show with no setup.
 
 ## Quick start
 

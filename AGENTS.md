@@ -8,7 +8,7 @@
 2. `client/index.html` has the import map before your module script:
    `<script type="importmap">{"imports":{"@wordbombio/avatar-toolkit":"./avatar-toolkit/index.js","@wordbombio/avatar-toolkit/move":"./avatar-toolkit/move.js"}}</script>`.
    `importMap()` from `@wordbombio/avatar-toolkit/files` returns the same object. Don't put an `avatar-toolkit/` folder in your client; the SDK refuses a path your client already has.
-3. The preview needs the same files: `npx @wordbombio/sdk preview client --file avatar-toolkit=node_modules/@wordbombio/avatar-toolkit/dist/client`. The preview has no `wb.asset`, so the toolkit fetches art from `base` there, `https://wordbomb.io` unless you pass one; no setup needed. Offline it can't draw, so catch `createAvatars` and play on.
+3. The preview needs the same files: `npx @wordbombio/sdk preview client --file avatar-toolkit=@wordbombio/avatar-toolkit/dist/client`. The SDK finds the package in `node_modules` from the folder you run it in upward, so this works in a workspace too (SDK 5.6 or later; before that, give the `node_modules/...` path). The preview has no `wb.asset`, so the toolkit fetches art from `base` there, `https://wordbomb.io` unless you pass one; no setup needed. Offline it can't draw, so catch `createAvatars` and play on.
 4. Bind `world.input` right after `await wb.world(def)`, then `await createAvatars(...)`. Loading avatars takes a moment; keys pressed before the bind are lost.
 
 ## Movement (`/move`)
