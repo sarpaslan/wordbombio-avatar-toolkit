@@ -130,7 +130,7 @@ requestAnimationFrame(function frame(now) {
 |---|---|
 | `add(id, look, name?, options?)` | adds or redresses an avatar, hidden until its first `set`; resolves once its pieces loaded. `options`: `costume` (`"monster"`), `size` (0.25 to 4), `eyes` (false sleeps a costume's eyes) |
 | `remove(id)` | |
-| `set(id, { x, y, z, yaw, speed, clip? })` | pose it; `yaw` 0 faces +z; without `clip` the speed picks idle, walk or run |
+| `set(id, { x, y, z, yaw, speed, clip?, clipTime? })` | Yaw 0 faces +z. Speed selects idle, walk or run unless a clip is supplied. For an explicit non-idle clip, set `clipTime` in seconds to sample its time-based motion. Omit it for normal playback. Locomotion strides still follow movement. |
 | `follow(world, kind, look, name?, options?)` | keeps one avatar per owner of `kind` (or per entity with `by: "entity"`), synced on every `draw`; `pose(entity)` picks clips, `dress` gives `AvatarOptions`, `emote` names a field that holds 1 to 7 |
 | `draw(view, projection)` / `draw(camera(...))` | draws into your bound framebuffer after your scene |
 | `camera(follow)` | the rooms' camera: `{ view, projection }` gliding after a point |
@@ -147,6 +147,8 @@ requestAnimationFrame(function frame(now) {
 | `preload(costume)`, `dispose()` | |
 
 ### Helpers
+
+When following a world, a numeric `clipTime` on a followed entity is passed through with the clip selected by `pose(entity)`. A separate view of the entities can supply these times without changing network state.
 
 - `followPlayers(avatars, world, kind, options?)`: `follow` with each owner's `wb.player(sid).look` and `.name`.
 - `dashOnCue(avatars, world, cue = "dash")`: plays `dash` on an owner's avatar when their entity fires the cue; returns the unsubscribe.

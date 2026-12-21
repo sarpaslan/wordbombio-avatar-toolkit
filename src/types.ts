@@ -14,6 +14,7 @@ export interface AvatarPose {
   yaw: number;
   speed: number;
   clip?: Clip | string;
+  clipTime?: number;
 }
 
 export interface AvatarOptions {
@@ -32,6 +33,7 @@ export interface FollowEntity {
   yaw: number;
   speed: number;
   fields?: Readonly<Record<string, number>>;
+  clipTime?: number;
 }
 
 export interface FollowWorld {
