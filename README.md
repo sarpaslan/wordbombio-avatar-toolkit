@@ -130,7 +130,7 @@ requestAnimationFrame(function frame(now) {
 |---|---|
 | `add(id, look, name?, options?)` | adds or redresses an avatar, hidden until its first `set`; resolves once its pieces loaded. `options`: `costume` (`"monster"`), `size` (0.25 to 4), `eyes` (false sleeps a costume's eyes) |
 | `remove(id)` | |
-| `set(id, { x, y, z, yaw, speed, clip?, clipTime? })` | Yaw 0 faces +z. Speed selects idle, walk or run unless a clip is supplied. For an explicit non-idle clip, set `clipTime` in seconds to sample its time-based motion. Omit it for normal playback. Locomotion strides still follow movement. |
+| `set(id, { x, y, z, yaw, speed, clip?, clipTime?, hold? })` | Yaw 0 faces +z. `hold` (`"left"`, `"right"`, `"both"`) keeps those arms out in front while the rest of the body moves as usual. Speed selects idle, walk or run unless a clip is supplied. For an explicit non-idle clip, set `clipTime` in seconds to sample its time-based motion. Omit it for normal playback. Locomotion strides still follow movement. |
 | `follow(world, kind, look, name?, options?)` | keeps one avatar per owner of `kind` (or per entity with `by: "entity"`), synced on every `draw`; `pose(entity)` picks clips, `dress` gives `AvatarOptions`, `emote` names a field that holds 1 to 7 |
 | `draw(view, projection)` / `draw(camera(...))` | draws into your bound framebuffer after your scene |
 | `camera(follow)` | the rooms' camera: `{ view, projection }` gliding after a point |
@@ -139,6 +139,7 @@ requestAnimationFrame(function frame(now) {
 | `emotes`, `clips`, `costumes` | the 7 fan emotes, all 36 animations, the costumes |
 | `emoteLabel(name)` | an emote's name in the player's language |
 | `dash(id, seconds?)` | the dash stretch, determined face and a dust puff (0.2 s) |
+| `hand(id, side)` | a 4x4 world matrix with its origin in the middle of the avatar's round hand (`"left"` or `"right"`), to draw a held item with |
 | `steps(id)` | footfalls so far |
 | `footsteps(listener, play?, options?)` | the rooms' footsteps; with no `play` they go to `wb.playSound` with Word Bomb's step sounds. `options`: `range`, `perSecond`, `full`, `silent`, `floor` (`"outdoor"`, `"indoor"`) |
 | `fan(id, pick, options?)` | the houses' emote fan as a fixed HUD button. `options`: `corner` (`"bottom-left"`, `"bottom-right"`, `"top-left"`, `"top-right"`, `"bottom"`), `x`, `y` (px from the edges), `size` (button px), `theme` (`plate`, `rim`, `accent`, `key`, `keyInk`, `keyRim`, `shadow`, `border`, `radius`), `className` |

@@ -36,6 +36,7 @@
 - `follow(world, kind, look, name, { by: "entity" })` makes one avatar per entity (id `#<entity id>`), for creatures. `pose(entity)` returns a clip name, `dress(entity)` returns `{ costume, size, eyes }`.
 - Emotes play on the screen that calls `emote`. To show one to everyone, put it in a field (the `emote` helper) and give `follow` the field name; a change to 1 to 7 plays `emotes[v - 1]`. First sight plays nothing.
 - Emotes show while the avatar stands (speed under 1, no clip or `idle`); walking hides them while their time runs on. Any of `clips` can be played as a one-shot with `emote(id, clip)`; `emoteTiming(clip)` gives its time and face.
+- To put an item in a hand, pass `hold` in every `set` while it is held, then after `draw` read `hand(id, side)` and draw your model with that matrix. It is `null` before the first `draw` that follows the first `hold` or `hand` call for that avatar. The array is reused each frame; copy to keep. `hold: "both"` brings both arms together for something large.
 - `dash(id)` is visual only: call it from a cue (`dashOnCue`).
 - Footsteps: `footsteps(wb.me.sid)` plays Word Bomb's `valley_step_a`/`valley_step_b` (or `study_step` with `floor: "indoor"`) through `wb.playSound`. Pass your own `play(step)` to use your sounds; `step.sound` names the Word Bomb sound. Costumed avatars make no footsteps (use `steps(id)`), and a costumed listener still hears the others.
 

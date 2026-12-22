@@ -7,6 +7,8 @@ export type Clip =
 
 export type Costume = "monster";
 
+export type Side = "left" | "right";
+
 export interface AvatarPose {
   x: number;
   y: number;
@@ -15,6 +17,7 @@ export interface AvatarPose {
   speed: number;
   clip?: Clip | string;
   clipTime?: number;
+  hold?: Side | "both";
 }
 
 export interface AvatarOptions {
@@ -123,6 +126,7 @@ export interface Avatars {
   emote(id: string, name: Clip | string | null): void;
   emoteLabel(name: string): string;
   dash(id: string, seconds?: number): void;
+  hand(id: string, side: Side): Float32Array | null;
   steps(id: string): number;
   footsteps(listener: string | null, play?: ((step: AvatarStep) => void) | null, options?: FootstepOptions): void;
   fan(id: string | null, pick?: ((name: Emote) => void) | null, options?: FanOptions | null): void;

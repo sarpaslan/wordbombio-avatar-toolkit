@@ -2,6 +2,13 @@
 
 All notable changes to `@wordbombio/avatar-toolkit`. Versions follow [semver](https://semver.org).
 
+## 0.1.2 - 2026-12-22
+
+### Added
+
+- `hold` on `set()` poses keeps the left, right or both arms out in front, blending in and out while the avatar walks, jumps or stands.
+- `hand(id, side)` gives the matrix of an avatar's hand, so a mode can draw a torch, a tool or any other item in it.
+
 ## 0.1.1 - 2026-12-21
 
 ### Added
