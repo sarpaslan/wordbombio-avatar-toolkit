@@ -123,6 +123,7 @@ requestAnimationFrame(function frame(now) {
 | `source` | `"auto"` | `"room"` (needs `wb.asset`), `"files"` (fetch from `base`), or `"auto"`: the room when there is one |
 | `base` | `"https://wordbomb.io"` | where `"files"` fetches from, like `"http://localhost:5173"` |
 | `labels` | Word Bomb's | emote names for the fan, `{ emotes, wave, cheer, ... }` |
+| `state` | `"restore"` | `"restore"`: `draw` reads the WebGL state it touches and puts it back. `"plain"`: `draw` asks WebGL nothing, which saves about 1 ms a frame on a PC and more on a phone; you hand over plain state and get plain state back ([what that means](AGENTS.md#drawing)) |
 
 ### `Avatars`
 
@@ -130,7 +131,8 @@ requestAnimationFrame(function frame(now) {
 |---|---|
 | `add(id, look, name?, options?)` | adds or redresses an avatar, hidden until its first `set`; resolves once its pieces loaded. `options`: `costume` (`"monster"`), `size` (0.25 to 4), `eyes` (false sleeps a costume's eyes) |
 | `remove(id)` | |
-| `set(id, { x, y, z, yaw, speed, clip?, clipTime?, hold? })` | Yaw 0 faces +z. `hold` (`"left"`, `"right"`, `"both"`) keeps those arms out in front while the rest of the body moves as usual. Speed selects idle, walk or run unless a clip is supplied. For an explicit non-idle clip, set `clipTime` in seconds to sample its time-based motion. Omit it for normal playback. Locomotion strides still follow movement. |
+| `hide(id)` | not drawn until its next `set`; an avatar you stop setting stays where it was |
+| `set(id, { x, y, z, yaw, speed, clip?, clipTime?, hold? })` | Yaw 0 faces +z. `hold` (`"left"`, `"right"`, `"both"`) keeps those arms out in front while the rest of the body moves as usual. Speed selects idle, walk or run unless a clip is supplied. For an explicit non-idle clip, set `clipTime` in seconds to sample its time-based motion. Omit it for normal playback. Locomotion strides still follow movement. More fields: [posing and lighting](#posing-carrying-and-lighting). |
 | `follow(world, kind, look, name?, options?)` | keeps one avatar per owner of `kind` (or per entity with `by: "entity"`), synced on every `draw`; `pose(entity)` picks clips, `dress` gives `AvatarOptions`, `emote` names a field that holds 1 to 7 |
 | `draw(view, projection)` / `draw(camera(...))` | draws into your bound framebuffer after your scene |
 | `camera(follow)` | the rooms' camera: `{ view, projection }` gliding after a point |
@@ -140,6 +142,8 @@ requestAnimationFrame(function frame(now) {
 | `emoteLabel(name)` | an emote's name in the player's language |
 | `dash(id, seconds?)` | the dash stretch, determined face and a dust puff (0.2 s) |
 | `hand(id, side)` | a 4x4 world matrix with its origin in the middle of the avatar's round hand (`"left"` or `"right"`), to draw a held item with |
+| `eyes(id)` | a 4x4 world matrix between the avatar's eyes, z out of the face, for a camera that looks through them |
+| `outlines(scale)` | the ink lines around avatars: 1 is Word Bomb's, 0 is none |
 | `steps(id)` | footfalls so far |
 | `footsteps(listener, play?, options?)` | the rooms' footsteps; with no `play` they go to `wb.playSound` with Word Bomb's step sounds. `options`: `range`, `perSecond`, `full`, `silent`, `floor` (`"outdoor"`, `"indoor"`) |
 | `fan(id, pick, options?)` | the houses' emote fan as a fixed HUD button. `options`: `corner` (`"bottom-left"`, `"bottom-right"`, `"top-left"`, `"top-right"`, `"bottom"`), `x`, `y` (px from the edges), `size` (button px), `theme` (`plate`, `rim`, `accent`, `key`, `keyInk`, `keyRim`, `shadow`, `border`, `radius`), `className` |
@@ -147,13 +151,47 @@ requestAnimationFrame(function frame(now) {
 | `glow(view?)`, `night(level)` | self-lit parts after your own lighting pass, and lighting for dark scenes |
 | `preload(costume)`, `dispose()` | |
 
+### Posing, carrying and lighting
+
+Every field is optional and belongs to one `set`: leave it out and it ends, blending where that makes sense.
+
+| `set` field | |
+|---|---|
+| `carriedBy` | the id of the avatar that carries this one. The carrier bends down, lifts it in 0.8 s and holds it across both arms; it lies limp, and its head and feet swing with the steps. Leave the field out to have it laid down at its own `x`, `y`, `z` (use the `lie` clip there). For first person, pass a 4x4 matrix in place of the id: where the body rests in front of your camera |
+| `limp` | 0 to 1: how far the body stops holding itself up. Loose parts hang down and swing when it moves |
+| `at` | a 4x4 matrix that places the avatar's feet and axes, instead of `x`, `y`, `z` and `yaw`: a seat, a mount, a rope |
+| `reach` | `{ left, right }`, world points for the hands. The arms bend and stretch to get there |
+| `bend` | `(joints) => void`, called for every drawn frame after the clip: `joints.turn("head", x, y, z)` adds radians, `hold` sets them, `move` and `scale` shift and size a joint, `time` and `stride` are the clocks |
+| `face` | an expression: `idle`, `happy`, `sad`, `shock`, `laugh`, `dizzy`, `cry`, `determined`, `haunted`, `shut`, `hollow` |
+| `light` | `{ ambient, lamps, exposure }` in linear color, instead of Word Bomb's daylight. Up to two lamps `{ x, y, z, color }`; `color` is what arrives at the avatar's middle |
+| `stain` | `{ color, amount, from, wet }`: `from` is `"all"`, `"mouth"`, `"feet"`, `"head"` or `"wounds"` |
+| `apart` | 0 to 1: the body tears into pieces |
+| `alpha`, `shadow`, `near` | see-through, no ground shadow, and depth in front of your scene |
+
+```js
+avatars.set("rescuer", { x, y, z, yaw, speed });
+avatars.set("friend", { x, y, z, yaw, speed: 0, clip: "lie", carriedBy: carried ? "rescuer" : null });
+```
+
+```js
+avatars.set(id, {
+  x, y, z, yaw, speed,
+  face: "shock",
+  light: { ambient: [0.01, 0.012, 0.02], lamps: [{ x: torch.x, y: torch.y, z: torch.z, color: [1.2, 0.6, 0.2] }] },
+  stain: { color: "#3b2a18", amount: 0.4, from: "feet" },
+  bend: (joints) => joints.turn("head", -0.3, Math.sin(joints.time) * 0.2),
+});
+```
+
+It is all still one draw call.
+
 ### Helpers
 
 When following a world, a numeric `clipTime` on a followed entity is passed through with the clip selected by `pose(entity)`. A separate view of the entities can supply these times without changing network state.
 
 - `followPlayers(avatars, world, kind, options?)`: `follow` with each owner's `wb.player(sid).look` and `.name`.
 - `dashOnCue(avatars, world, cue = "dash")`: plays `dash` on an owner's avatar when their entity fires the cue; returns the unsubscribe.
-- `catalog()`: every hat, neck and face piece, the color count, costumes, clips and emotes this build knows.
+- `catalog()`: every hat, neck and face piece, the color count, costumes, clips, emotes and expressions this build knows.
 - `emoteTiming(name)`: `{ seconds, face }` of an emote or clip.
 - `assetUrl(name, base?)`, `isAssetName(name)`, `roomHost()`, `filesHost(base?)`.
 

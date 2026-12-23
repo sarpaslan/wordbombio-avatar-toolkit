@@ -1,5 +1,5 @@
-import { AVATAR_ASSET_NAME, avatarAssetUrl, avatarCatalog, emoteInfo, createAvatars as render } from "wordbomb:renderer";
-import type { AvatarCatalog, EmoteInfo } from "./types.js";
+import { AVATAR_ASSET_NAME, avatarAssetUrl, avatarCatalog, emoteInfo, createAvatars as render, NEAR_DEPTH as nearDepth, STAINS as stains } from "wordbomb:renderer";
+import type { AvatarCatalog, EmoteInfo, StainFrom } from "./types.js";
 import type { AvatarHost, Avatars, AvatarStep, CreateOptions, FollowOptions, FollowWorld, FootstepOptions } from "./types.js";
 
 export type * from "./types.js";
@@ -7,6 +7,8 @@ export { EMOTES, WALK, atan2, cos, dashed, emote, emoteFields, emoteInputs, move
 export type { Axes, Body, Bounds, Box, Circle, EmoteOptions, SlideOptions, Solid, Step, Stick, WalkOptions } from "./move.js";
 
 export const WORDBOMB_ORIGIN = "https://wordbomb.io";
+export const NEAR_DEPTH: number = nearDepth;
+export const STAINS: readonly StainFrom[] = stains;
 
 interface CueWorld {
   on(event: "cue", fn: (cue: { entity: { owner: string | null }; name: string }) => void): () => void;
@@ -77,7 +79,9 @@ function pickHost(options: CreateOptions): AvatarHost {
 }
 
 export async function createAvatars(target: HTMLCanvasElement | WebGL2RenderingContext | null, options: CreateOptions = {}): Promise<Avatars> {
-  const avatars = await render(target, pickHost(options));
+  const state = options.state ?? "restore";
+  if (state !== "restore" && state !== "plain") throw new TypeError(`createAvatars: state is "restore" or "plain"`);
+  const avatars = await render(target, pickHost(options), state === "plain");
   const footsteps = avatars.footsteps.bind(avatars);
   const sound = wbMethod("playSound");
   const wordbombSteps = sound ? (step: AvatarStep) => void sound(step.sound, { volume: step.volume, rate: step.rate }) : null;

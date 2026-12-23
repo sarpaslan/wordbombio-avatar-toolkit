@@ -26,6 +26,7 @@
 
 - `createAvatars(gl)` with the context you draw with. A 2D-only page passes `null`: `draw` does nothing, `image` works.
 - Call `draw(view, projection)` after your own scene each frame. Matrices are column-major, clip z -1 to 1. It never clears and restores: program, VAO and buffer bindings, texture units 0 to 3 and samplers, active texture, pixel store, blend, depth test/mask/func, cull, front face, stencil test, color mask (checked in headless Chrome over 23 state values). `image` also restores framebuffer, viewport, scissor and clear values.
+- Reading that state back makes the browser wait for its GPU process: about 30 queries, 1.1 of the 1.2 ms a `draw` takes on a desktop PC. A game that counts milliseconds passes `state: "plain"` to `createAvatars`. Then `draw` and `glow` expect, and leave behind: no program, no vertex array, no `ARRAY_BUFFER` or unpack buffer, texture unit 0 active, no `TEXTURE_2D` or sampler on units 0 to 3, default pixel store, blend and cull off, blend func `ONE, ZERO`, depth test on with `LESS` and writes on, counter-clockwise fronts, stencil off, full color mask. Bind your program, vertex array and textures again after it. Everything else (`add`, `image`, `remove`) still restores.
 - Avatar size: about 1 unit feet to head, 0.9 across. Yaw 0 faces +z; `yaw = atan2(dx, dz)`.
 - `camera(point)`: 32 degree vertical FOV, 52 degrees down from +z, near 0.3, far 200, 17.5 units back at 16:9 (up to 29.75 in portrait), 0.16 s glide. The arrays are reused; copy to keep.
 - Up to 48 avatars plus 8 costumed ones. More are ignored.
@@ -39,6 +40,21 @@
 - To put an item in a hand, pass `hold` in every `set` while it is held, then after `draw` read `hand(id, side)` and draw your model with that matrix. It is `null` before the first `draw` that follows the first `hold` or `hand` call for that avatar. The array is reused each frame; copy to keep. `hold: "both"` brings both arms together for something large.
 - `dash(id)` is visual only: call it from a cue (`dashOnCue`).
 - Footsteps: `footsteps(wb.me.sid)` plays Word Bomb's `valley_step_a`/`valley_step_b` (or `study_step` with `floor: "indoor"`) through `wb.playSound`. Pass your own `play(step)` to use your sounds; `step.sound` names the Word Bomb sound. Costumed avatars make no footsteps (use `steps(id)`), and a costumed listener still hears the others.
+
+## Posing, carrying and lighting
+
+- All of it goes through `set`, is per avatar and stays one draw call. A field you leave out of the next `set` ends. `follow` calls `set` itself, so avatars that need these fields must be set by hand.
+- An avatar you stop setting stays on screen where it was. Call `hide(id)` when it leaves the view or the round; the next `set` brings it back without a load.
+- `carriedBy: carrierId`: send the carrier's `set` as usual, and give the carried one the place on the floor it would lie at. The lift and the lay down take 0.8 s. The first `set` after `add` or `hide` with `carriedBy` starts in the arms. One avatar carries one other; costumed avatars neither carry nor get carried.
+- First person carrying: draw no carrier, and pass a matrix as `carriedBy`. Its columns are the body's left, up (toward the head), front and the feet's position; the length of the first three is a scale on top of `size`. Build it from your camera every frame, let it lag a little behind the look, and set `near: true` once it is up so walls don't cut the body.
+- Looking up from the arms: read `eyes(id)` of the carried avatar and put the camera there. It is one frame old and swings with the head, so smooth it relative to the carrier. The avatar whose eyes you use is still drawn: its own belly in view is what you want, its face is behind the camera.
+- `near: true` squeezes depth into the nearest `NEAR_DEPTH` (0.05) of the range. Draw your own hands that must mix with it with `gl.depthRange(0, NEAR_DEPTH)`.
+- `light.lamps[].color` is linear light that arrives at the avatar's middle (0.5 of its height): multiply your lamp by your own falloff at that point first. The renderer reshapes it over the body from the distance, so a lamp in the avatar's own hand works. Without `exposure` colors are clamped; with it they go through a filmic curve, use the number your scene uses.
+- `bend` runs inside `draw` and `image` never calls it. Keep one function per avatar, don't make one per frame. X turns forward and back (negative lifts the head or an arm to the front), Y turns around the spine, Z leans to the side. `hold` has a weight to blend in. An unknown joint name throws a `TypeError`.
+- `reach` points are in world space. An arm stretches to about 1.9 times its length; put the point closer than that.
+- `limp` needs motion to swing: it reads how the body moved since the last draw. `carriedBy` brings its own.
+- `face: "hollow"` and `"shut"` work only as a pose, not as an emote. A pose's `face` wins over the clip's own.
+- `apart` from 0 to about 0.3 cracks and swells, 0.7 is scattered; fade out with `alpha` or `hide`.
 
 ## Emote fan
 

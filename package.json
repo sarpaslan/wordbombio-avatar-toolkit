@@ -1,6 +1,6 @@
 {
   "name": "@wordbombio/avatar-toolkit",
-  "version": "0.1.2",
+  "version": "0.2.0",
   "description": "Draw Word Bomb avatars in your own Word Bomb game mode: 3D avatars in your WebGL2 scene, every emote and animation, name plates, the emote fan, footsteps, costumes, portraits and world-ready movement",
   "keywords": [
     "wordbomb",

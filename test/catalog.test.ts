@@ -3,7 +3,7 @@ import { existsSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { describe, it } from "node:test";
 import { BUNDLE_FOLDER, clientFiles, clientFolder, importMap } from "../src/files.js";
-import type { Clip, Emote } from "../src/types.js";
+import type { Clip, Emote, StainFrom } from "../src/types.js";
 
 const built = new URL("../dist/client/index.js", import.meta.url);
 const source = new URL("../../wordbomb/client/src/avatar/AvatarShared.ts", import.meta.url);
@@ -19,10 +19,12 @@ const EMOTES = ["wave", "cheer", "dance", "laugh", "sad", "shock", "boo"] as con
 const FACES = new Set(["idle", "happy", "sad", "shock", "laugh", "dizzy", "cry", "determined", "haunted"]);
 
 interface Kit {
-  catalog(): { hats: string[]; necks: string[]; faces: string[]; colours: number; costumes: string[]; clips: string[]; emotes: string[] };
+  catalog(): { hats: string[]; necks: string[]; faces: string[]; colours: number; costumes: string[]; clips: string[]; emotes: string[]; expressions: string[] };
   emoteTiming(name: string): { seconds: number; face: string } | null;
   assetUrl(name: string, base?: string): string | null;
   isAssetName(name: unknown): boolean;
+  STAINS: readonly string[];
+  NEAR_DEPTH: number;
 }
 
 async function kit(): Promise<Kit> {
@@ -35,6 +37,13 @@ describe("the built renderer", { skip: hasBuild ? false : "run npm run build fir
     assert.deepEqual([...c.clips].sort(), [...CLIPS].sort());
     assert.deepEqual(c.emotes, [...EMOTES]);
     assert.deepEqual(c.costumes, ["monster"]);
+  });
+
+  it("knows every expression and stain the types list", async () => {
+    const k = await kit();
+    assert.deepEqual(new Set(k.catalog().expressions), new Set([...FACES, "shut", "hollow"]));
+    assert.deepEqual(k.STAINS, ["all", "mouth", "feet", "head", "wounds"] satisfies StainFrom[]);
+    assert.ok(k.NEAR_DEPTH > 0 && k.NEAR_DEPTH < 0.2);
   });
 
   it("times every clip as an emote with a face the atlas has", async () => {

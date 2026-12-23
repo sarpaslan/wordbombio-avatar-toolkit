@@ -9,6 +9,46 @@ export type Costume = "monster";
 
 export type Side = "left" | "right";
 
+export type Face = "idle" | "happy" | "sad" | "shock" | "laugh" | "dizzy" | "cry" | "determined" | "haunted" | "shut" | "hollow";
+
+export type Joint =
+  | "root" | "hips" | "belly" | "chest" | "head" | "hat" | "face" | "armLeft" | "handLeft" | "armRight" | "handRight"
+  | "legLeft" | "footLeft" | "legRight" | "footRight";
+
+export interface Joints {
+  readonly time: number;
+  readonly stride: number;
+  turn(joint: Joint, x: number, y?: number, z?: number): void;
+  hold(joint: Joint, x: number, y?: number, z?: number, weight?: number): void;
+  move(joint: Joint, x: number, y?: number, z?: number): void;
+  scale(joint: Joint, x: number, y?: number, z?: number): void;
+}
+
+export interface Spot {
+  x: number;
+  y: number;
+  z: number;
+}
+
+export interface LampSpec extends Spot {
+  color: ArrayLike<number>;
+}
+
+export interface LightSpec {
+  ambient?: ArrayLike<number>;
+  lamps?: readonly (LampSpec | null | undefined)[];
+  exposure?: number;
+}
+
+export type StainFrom = "all" | "mouth" | "feet" | "head" | "wounds";
+
+export interface StainSpec {
+  color?: string | ArrayLike<number>;
+  amount: number;
+  from?: StainFrom | string;
+  wet?: number;
+}
+
 export interface AvatarPose {
   x: number;
   y: number;
@@ -18,6 +58,18 @@ export interface AvatarPose {
   clip?: Clip | string;
   clipTime?: number;
   hold?: Side | "both";
+  at?: ArrayLike<number> | null;
+  carriedBy?: string | ArrayLike<number> | null;
+  limp?: number;
+  reach?: { left?: Spot | null; right?: Spot | null } | null;
+  bend?: ((joints: Joints) => void) | null;
+  face?: Face | string | null;
+  light?: LightSpec | null;
+  stain?: StainSpec | null;
+  apart?: number;
+  alpha?: number;
+  near?: boolean;
+  shadow?: boolean;
 }
 
 export interface AvatarOptions {
@@ -113,6 +165,7 @@ export interface Avatars {
   readonly costumes: readonly Costume[];
   add(id: string, look: string, name?: string, options?: AvatarOptions): Promise<void>;
   remove(id: string): void;
+  hide(id: string): void;
   preload(costume: Costume | string): Promise<void>;
   set(id: string, pose: AvatarPose): void;
   follow(world: FollowWorld, kind: string, look: FollowAsk, name?: FollowAsk | null, options?: FollowOptions): void;
@@ -127,6 +180,8 @@ export interface Avatars {
   emoteLabel(name: string): string;
   dash(id: string, seconds?: number): void;
   hand(id: string, side: Side): Float32Array | null;
+  eyes(id: string): Float32Array | null;
+  outlines(scale: number): void;
   steps(id: string): number;
   footsteps(listener: string | null, play?: ((step: AvatarStep) => void) | null, options?: FootstepOptions): void;
   fan(id: string | null, pick?: ((name: Emote) => void) | null, options?: FanOptions | null): void;
@@ -142,6 +197,7 @@ export interface CreateOptions {
   source?: "auto" | "room" | "files";
   base?: string;
   labels?: Readonly<Record<string, string>> | null;
+  state?: "restore" | "plain";
 }
 
 export interface AvatarCatalog {
@@ -152,6 +208,7 @@ export interface AvatarCatalog {
   costumes: string[];
   clips: string[];
   emotes: string[];
+  expressions: string[];
 }
 
 export interface EmoteInfo {

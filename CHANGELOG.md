@@ -2,6 +2,23 @@
 
 All notable changes to `@wordbombio/avatar-toolkit`. Versions follow [semver](https://semver.org).
 
+## 0.2.0 - 2026-12-23
+
+### Added
+
+- `carriedBy` on `set()` poses lays an avatar across another avatar's arms: the carrier stoops and holds it, head and feet hang and swing with the steps, and it is laid down again when `carriedBy` goes away. Pass a matrix instead of an id to carry somebody in a first-person view.
+- `at` places an avatar by a 4x4 matrix, `limp` lets a body go slack and swing, `reach` puts hands on points in your world, and `bend` turns single joints on top of any clip.
+- `face` picks an expression, with two new ones: `"shut"` (closed eyes) and `"hollow"` (black pits and a hanging mouth). `catalog().expressions` lists them all.
+- `light` lights an avatar with your own ambient and up to two lamps, with an optional exposure for modes with their own tone curve.
+- `stain` soaks an avatar in mud, paint or blood from the feet, the head, the mouth, all over or as claw marks, and `apart` tears it to pieces.
+- `alpha`, `shadow` and `near` (depth in front of your scene, for things held close to the camera) on poses.
+- `state: "plain"` in `createAvatars` skips reading back the WebGL state around every `draw`, for games that set their own state and want the time.
+- `hide(id)` takes an avatar off the screen until its next `set`, `eyes(id)` gives the matrix between its eyes, and `outlines(scale)` thins or removes the ink lines.
+
+### Fixed
+
+- An avatar with a `size` no longer sinks into the floor in `lie` and other clips that move the whole body.
+
 ## 0.1.2 - 2026-12-22
 
 ### Added
