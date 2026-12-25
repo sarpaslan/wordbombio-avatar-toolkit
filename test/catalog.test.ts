@@ -19,7 +19,7 @@ const EMOTES = ["wave", "cheer", "dance", "laugh", "sad", "shock", "boo"] as con
 const FACES = new Set(["idle", "happy", "sad", "shock", "laugh", "dizzy", "cry", "determined", "haunted"]);
 
 interface Kit {
-  catalog(): { hats: string[]; necks: string[]; faces: string[]; colours: number; costumes: string[]; clips: string[]; emotes: string[]; expressions: string[] };
+  catalog(): { hats: string[]; necks: string[]; faces: string[]; tops: string[]; pants: string[]; colours: number; costumes: string[]; clips: string[]; emotes: string[]; expressions: string[] };
   emoteTiming(name: string): { seconds: number; face: string } | null;
   assetUrl(name: string, base?: string): string | null;
   isAssetName(name: unknown): boolean;
@@ -58,11 +58,11 @@ describe("the built renderer", { skip: hasBuild ? false : "run npm run build fir
     assert.equal(k.emoteTiming("moonwalk"), null);
   });
 
-  it("has a safe name and a file for every hat, neck, face and costume", async () => {
+  it("has a safe name and a file for every piece and costume", async () => {
     const k = await kit();
     const c = k.catalog();
-    const pieces = [...c.hats, ...c.necks, ...c.faces].filter((n) => n);
-    assert.ok(pieces.length > 80);
+    const pieces = [...c.hats, ...c.necks, ...c.faces, ...c.tops, ...c.pants].filter((n) => n);
+    assert.ok(pieces.length > 160);
     for (const name of [...pieces, ...c.costumes, "bean", "faces"]) {
       assert.ok(k.isAssetName(name), name);
       const url = k.assetUrl(name, "http://localhost:5173");
@@ -74,10 +74,12 @@ describe("the built renderer", { skip: hasBuild ? false : "run npm run build fir
 
   it("is current with Word Bomb's catalog", { skip: hasSource ? false : "Word Bomb's client isn't next to this folder" }, async () => {
     const c = (await kit()).catalog();
-    const live: { AVATAR_HATS: readonly string[]; AVATAR_NECKS: readonly string[]; AVATAR_FACES: readonly string[]; AVATAR_COLOUR_COUNT: number } = await import(source.href);
+    const live: { AVATAR_HATS: readonly string[]; AVATAR_NECKS: readonly string[]; AVATAR_FACES: readonly string[]; AVATAR_TOPS: readonly string[]; AVATAR_PANTS: readonly string[]; AVATAR_COLOUR_COUNT: number } = await import(source.href);
     assert.deepEqual(c.hats, [...live.AVATAR_HATS]);
     assert.deepEqual(c.necks, [...live.AVATAR_NECKS]);
     assert.deepEqual(c.faces, [...live.AVATAR_FACES]);
+    assert.deepEqual(c.tops, [...live.AVATAR_TOPS]);
+    assert.deepEqual(c.pants, [...live.AVATAR_PANTS]);
     assert.equal(c.colours, live.AVATAR_COLOUR_COUNT);
   });
 });

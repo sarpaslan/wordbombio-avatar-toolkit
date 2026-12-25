@@ -25,11 +25,12 @@
 ## Drawing
 
 - `createAvatars(gl)` with the context you draw with. A 2D-only page passes `null`: `draw` does nothing, `image` works.
-- Call `draw(view, projection)` after your own scene each frame. Matrices are column-major, clip z -1 to 1. It never clears and restores: program, VAO and buffer bindings, texture units 0 to 3 and samplers, active texture, pixel store, blend, depth test/mask/func, cull, front face, stencil test, color mask (checked in headless Chrome over 23 state values). `image` also restores framebuffer, viewport, scissor and clear values.
-- Reading that state back makes the browser wait for its GPU process: about 30 queries, 1.1 of the 1.2 ms a `draw` takes on a desktop PC. A game that counts milliseconds passes `state: "plain"` to `createAvatars`. Then `draw` and `glow` expect, and leave behind: no program, no vertex array, no `ARRAY_BUFFER` or unpack buffer, texture unit 0 active, no `TEXTURE_2D` or sampler on units 0 to 3, default pixel store, blend and cull off, blend func `ONE, ZERO`, depth test on with `LESS` and writes on, counter-clockwise fronts, stencil off, full color mask. Bind your program, vertex array and textures again after it. Everything else (`add`, `image`, `remove`) still restores.
+- Call `draw(view, projection)` after your own scene each frame. Matrices are column-major, clip z -1 to 1. It never clears and restores: program, VAO and buffer bindings, texture units 0 to 4 (0 to 5 with `extras.expressions`) with their samplers, active texture, pixel store, blend, depth test/mask/func, cull, front face, stencil test, color mask (checked in headless Chrome over 23 state values). `image` also restores framebuffer, viewport, scissor and clear values.
+- Reading that state back makes the browser wait for its GPU process: about 40 queries, most of what a `draw` costs (12 avatars on a PC slowed 6 times: 3 ms, 0.5 ms without). A game that counts milliseconds passes `state: "plain"` to `createAvatars`. Then `draw` and `glow` expect, and leave behind: no program, no vertex array, no `ARRAY_BUFFER` or unpack buffer, texture unit 0 active, no `TEXTURE_2D`, `TEXTURE_2D_ARRAY` or sampler on units 0 to 4 (0 to 5 with `extras.expressions`), default pixel store, blend and cull off, blend func `ONE, ZERO`, depth test on with `LESS` and writes on, counter-clockwise fronts, stencil off, full color mask. Bind your program, vertex array and textures again after it. Everything else (`add`, `image`, `remove`) still restores. Use this instead of remembering or faking `getParameter` around `draw`.
 - Avatar size: about 1 unit feet to head, 0.9 across. Yaw 0 faces +z; `yaw = atan2(dx, dz)`.
 - `camera(point)`: 32 degree vertical FOV, 52 degrees down from +z, near 0.3, far 200, 17.5 units back at 16:9 (up to 29.75 in portrait), 0.16 s glide. The arrays are reused; copy to keep.
 - Up to 48 avatars plus 8 costumed ones. More are ignored.
+- On a weak phone: `state: "plain"`, and `outlines(0)` for half the triangles.
 
 ## Players and sync
 
@@ -53,8 +54,22 @@
 - `bend` runs inside `draw` and `image` never calls it. Keep one function per avatar, don't make one per frame. X turns forward and back (negative lifts the head or an arm to the front), Y turns around the spine, Z leans to the side. `hold` has a weight to blend in. An unknown joint name throws a `TypeError`.
 - `reach` points are in world space. An arm stretches to about 1.9 times its length; put the point closer than that.
 - `limp` needs motion to swing: it reads how the body moved since the last draw. `carriedBy` brings its own.
-- `face: "hollow"` and `"shut"` work only as a pose, not as an emote. A pose's `face` wins over the clip's own.
+- An emote shows its own `{ face }` first, then a pose's `hollow`, `shut` or extra expression, then the clip's face. After it the pose's `face` is back.
+- `talk` opens the mouth in the rhythm of speech as loud as the number says. Of Word Bomb's faces only `idle` has an open mouth; the others nod.
+- `gaze` moves the painted face about 6 percent of the head and gets there in about 60 ms. Turn the head itself with `bend` for more.
+- Changing between your own expressions shows in the same frame, without the little wobble Word Bomb's faces have.
 - `apart` from 0 to about 0.3 cracks and swells, 0.7 is scattered; fade out with `alpha` or `hide`.
+
+## Extras
+
+`createAvatars(gl, { extras: { hats, necks, faces, tops, pants, expressions } })`. Names are `^[a-z0-9_]{1,40}$`; one that Word Bomb has too means yours. `createAvatars` waits for the pieces and the expression picture and rejects with the name of what is wrong; clothes load when somebody wears them. After a lost context pass the same `extras` again, with the same canvases and buffers if you still have them: nothing loads twice then. `dispose()` lets go of your pictures.
+
+- `look()` returns a plain Word Bomb code when nothing in it is yours, else a string with the names in it. Any client with the same extras reads it, and an unknown name in it is left out.
+- Pieces: body space, 1 unit is the avatar's height, y up, feet at 0, head to 1.0, face to +z, the avatar's left +x, already in place. One node and one primitive per piece, indexed, no compression. At most 2000 vertices and 3000 triangles, within 2 units of the feet. The biggest piece in a slot sets the buffer size of all 48 avatars: 2000 / 3000 is about 7 MB.
+- Attributes: `POSITION`, `NORMAL`, `COLOR_0` (linear), and optional `_PART` (2 paint, 3 glow, 4 spin, 5 sway, plus 8 for no ink line; one value per triangle), `_OUTLINE` (vec3, where the ink line grows), `TEXCOORD_0` (sway: weight, phase; spin: x and z of the axis).
+- Mesh `extras.bone`: `head` (default for faces), `hat` (only for hats, their default), `chest` (default for necks), `body` (bends with the body at each height), `torso` (the same without the head), `belly`, `hips`, `armLeft`, `armRight`, `handLeft`, `handRight`, `legLeft`, `legRight`, `footLeft`, `footRight`. Mesh `extras.top`: its highest point, for name plates.
+- Clothes, 512 x 256, transparent where the body shows, each strip wrapped around with the seam at the back: torso 0, 0, 512, 160 (y 0.64 down to 0.12), then at y 160, each 128 x 96: left arm, right arm (y 0.62 to 0.30), left leg, right leg (y 0.265 to 0). The middle column is the front. Pants draw below the top.
+- Expressions: `cols` x `rows` equal cells, cell 0 top left, straight alpha. `box: { x, y, w, h }` is the part of the face a cell covers, in body units from the middle between the eyes, y down; the default `{ x: -0.2, y: -0.2, w: 0.4, h: 0.4 }` is Word Bomb's. Eyes sit at x -0.092 and 0.092. Keep 3 transparent pixels around each cell. `<name>_shut`, `_talk`, `_wide` and `_talkShut` hold one cell; one the face lacks falls back to the nearest it has. The picture takes width x height x 5.3 bytes on the graphics card and is scaled down above `MAX_TEXTURE_SIZE`.
 
 ## Emote fan
 
@@ -70,12 +85,12 @@
 
 ## Assets
 
-- In a room every file comes through `wb.asset(name)`; names match `^[a-z0-9_]{1,40}$`: `bean`, `faces`, worn pieces (`hat_*`, `neck_*`, `face_*`), costumes, and `avatar_catalog`/`avatar_labels`. Never ship Word Bomb art in your bundle.
-- `avatar_catalog` brings hats, neck pieces and face pieces Word Bomb ships after your release. Body colors don't come with it: update the toolkit when Word Bomb adds colors, until then a new color draws as an old one (white past the last).
+- In a room every file comes through `wb.asset(name)`; names match `^[a-z0-9_]{1,40}$`: `bean`, `faces`, worn pieces (`hat_*`, `neck_*`, `face_*`, `top_*`, `pants_*`), costumes, and `avatar_catalog`/`avatar_labels`. Never ship Word Bomb art in your bundle. Extras never go through `wb.asset`.
+- `avatar_catalog` brings hats, neck pieces, face pieces, tops and pants Word Bomb ships after your release. Body colors don't come with it: update the toolkit when Word Bomb adds colors, until then a new color draws as an old one (white past the last).
 - Outside a room `filesHost(base)` fetches `assetUrl(name, base)`. `https://wordbomb.io` serves these files to any page. Word Bomb's dev server (`http://localhost:5173`) allows localhost pages.
 
 ## Don'ts
 
 - Don't call `Math.sin` or `Math.random` in shared code; use `w.kit` or this module's `sin`, `cos`, `atan2`.
-- Don't pick clothing for players; looks come from Word Bomb.
+- Don't pick clothing for players; their looks come from Word Bomb. `look()` is for characters of your own.
 - Don't dispose and recreate `Avatars` per frame or per round; `remove` ids instead.

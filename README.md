@@ -1,6 +1,6 @@
 # Word Bomb Avatar Toolkit
 
-Put players' real Word Bomb avatars in your Word Bomb game mode. `@wordbombio/avatar-toolkit` draws them in your own WebGL2 scene with every body color, hat, neck piece and face piece Word Bomb has, plays every emote and animation of Word Bomb's avatar rooms, and brings the rooms' name plates, emote fan, footsteps, dash dust, costumes and portraits. Its movement functions (walk, run, dash, sliding against walls) run inside your world's shared `step`, so they predict cleanly on every screen.
+Put players' real Word Bomb avatars in your Word Bomb game mode. `@wordbombio/avatar-toolkit` draws them in your own WebGL2 scene with every body color, hat, neck piece, face piece, top and pair of pants Word Bomb has, plays every emote and animation of Word Bomb's avatar rooms, and brings the rooms' name plates, emote fan, footsteps, dash dust, costumes and portraits. Its movement functions (walk, run, dash, sliding against walls) run inside your world's shared `step`, so they predict cleanly on every screen.
 
 The core SDK, [`@wordbombio/sdk`](https://github.com/sarpaslan/wordbombio-sdk), only hands your client each player's look (`wb.player(sid).look`, with `avatars: true` in `bot.mode`). Everything that turns a look into an avatar is here.
 
@@ -107,7 +107,7 @@ requestAnimationFrame(function frame(now) {
 
 ## How it fits together
 
-- **Looks** come from Word Bomb: `avatars: true` fills `wb.player(sid).look`, a short code like `"5.2.0.1"` (color, hat, neck, face).
+- **Looks** come from Word Bomb: `avatars: true` fills `wb.player(sid).look`, a short code like `"5.2.0.1.3.0"` (color, hat, neck, face, top, pants).
 - **The renderer** is built from Word Bomb's own client code, the code its avatar rooms and houses draw with, so avatars here look and move exactly as they do there.
 - **Art loads by name.** Inside a room the toolkit asks Word Bomb's page for each file with `wb.asset(name)`: the body, the face atlas, only the pieces players wear (2 to 9 KB each) and a costume's file the first time it's asked for. The page answers from Word Bomb's own files and also hands over its current list of pieces, so clothing Word Bomb ships after your release still draws. Body colors are built into each toolkit release, so update the toolkit when Word Bomb adds colors: until then a new color draws as an old one (white past the last). Outside a room (`source: "files"`) it fetches the same files from `base`.
 - **GL state stays yours.** `draw` is one merged draw call for up to 48 avatars on your context, depth-tested against your scene, and every piece of WebGL state it touches is put back.
@@ -124,12 +124,14 @@ requestAnimationFrame(function frame(now) {
 | `base` | `"https://wordbomb.io"` | where `"files"` fetches from, like `"http://localhost:5173"` |
 | `labels` | Word Bomb's | emote names for the fan, `{ emotes, wave, cheer, ... }` |
 | `state` | `"restore"` | `"restore"`: `draw` reads the WebGL state it touches and puts it back. `"plain"`: `draw` asks WebGL nothing, which saves about 1 ms a frame on a PC and more on a phone; you hand over plain state and get plain state back ([what that means](AGENTS.md#drawing)) |
+| `extras` | | your game's own pieces, clothes and expressions, [below](#your-own-pieces-and-faces) |
 
 ### `Avatars`
 
 | Member | |
 |---|---|
 | `add(id, look, name?, options?)` | adds or redresses an avatar, hidden until its first `set`; resolves once its pieces loaded. `options`: `costume` (`"monster"`), `size` (0.25 to 4), `eyes` (false sleeps a costume's eyes) |
+| `look({ colour, hat, neck, face, top, pants, style, from })` | a look code from names, for characters of your own. `colour` is a number or `#rrggbb`, `from` another look to start with. An unknown name throws |
 | `remove(id)` | |
 | `hide(id)` | not drawn until its next `set`; an avatar you stop setting stays where it was |
 | `set(id, { x, y, z, yaw, speed, clip?, clipTime?, hold? })` | Yaw 0 faces +z. `hold` (`"left"`, `"right"`, `"both"`) keeps those arms out in front while the rest of the body moves as usual. Speed selects idle, walk or run unless a clip is supplied. For an explicit non-idle clip, set `clipTime` in seconds to sample its time-based motion. Omit it for normal playback. Locomotion strides still follow movement. More fields: [posing and lighting](#posing-carrying-and-lighting). |
@@ -137,17 +139,17 @@ requestAnimationFrame(function frame(now) {
 | `draw(view, projection)` / `draw(camera(...))` | draws into your bound framebuffer after your scene |
 | `camera(follow)` | the rooms' camera: `{ view, projection }` gliding after a point |
 | `plates(on)` | name plates over named avatars |
-| `emote(id, name)` | plays one of `emotes`, or any of `clips` once, with its face; `null` stops |
+| `emote(id, name, { face }?)` | plays one of `emotes`, or any of `clips` once, with its face or the one you name; `null` stops |
 | `emotes`, `clips`, `costumes` | the 7 fan emotes, all 36 animations, the costumes |
 | `emoteLabel(name)` | an emote's name in the player's language |
 | `dash(id, seconds?)` | the dash stretch, determined face and a dust puff (0.2 s) |
 | `hand(id, side)` | a 4x4 world matrix with its origin in the middle of the avatar's round hand (`"left"` or `"right"`), to draw a held item with |
 | `eyes(id)` | a 4x4 world matrix between the avatar's eyes, z out of the face, for a camera that looks through them |
-| `outlines(scale)` | the ink lines around avatars: 1 is Word Bomb's, 0 is none |
+| `outlines(scale)` | the ink lines around avatars: 1 is Word Bomb's, 0 is none and draws half the triangles |
 | `steps(id)` | footfalls so far |
 | `footsteps(listener, play?, options?)` | the rooms' footsteps; with no `play` they go to `wb.playSound` with Word Bomb's step sounds. `options`: `range`, `perSecond`, `full`, `silent`, `floor` (`"outdoor"`, `"indoor"`) |
 | `fan(id, pick, options?)` | the houses' emote fan as a fixed HUD button. `options`: `corner` (`"bottom-left"`, `"bottom-right"`, `"top-left"`, `"top-right"`, `"bottom"`), `x`, `y` (px from the edges), `size` (button px), `theme` (`plate`, `rim`, `accent`, `key`, `keyInk`, `keyRim`, `shadow`, `border`, `radius`), `className` |
-| `image(look, px, clip?, { costume, frame })` | an `ImageBitmap` of an avatar (8 to 512 px), `frame: "head"` for a portrait, for your menus and icons |
+| `image(look, px, clip?, { costume, frame, face })` | an `ImageBitmap` of an avatar (8 to 512 px), `frame: "head"` for a portrait, `face` for its expression, for your menus and icons |
 | `glow(view?)`, `night(level)` | self-lit parts after your own lighting pass, and lighting for dark scenes |
 | `preload(costume)`, `dispose()` | |
 
@@ -162,7 +164,10 @@ Every field is optional and belongs to one `set`: leave it out and it ends, blen
 | `at` | a 4x4 matrix that places the avatar's feet and axes, instead of `x`, `y`, `z` and `yaw`: a seat, a mount, a rope |
 | `reach` | `{ left, right }`, world points for the hands. The arms bend and stretch to get there |
 | `bend` | `(joints) => void`, called for every drawn frame after the clip: `joints.turn("head", x, y, z)` adds radians, `hold` sets them, `move` and `scale` shift and size a joint, `time` and `stride` are the clocks |
-| `face` | an expression: `idle`, `happy`, `sad`, `shock`, `laugh`, `dizzy`, `cry`, `determined`, `haunted`, `shut`, `hollow` |
+| `face` | an expression: `idle`, `happy`, `sad`, `shock`, `laugh`, `dizzy`, `cry`, `determined`, `haunted`, `shut`, `hollow`, or [one of yours](#your-own-pieces-and-faces) |
+| `talk` | 0 to 1, how loud the character speaks: 1 while its text runs, 0 in the pauses, or a voice's loudness. The mouth moves by itself. Faces without an open mouth nod a little |
+| `gaze` | `{ x, y }` from -1 to 1 slides the painted face over the head: x 1 is the avatar's left, y 1 is up |
+| `blink` | `false` stops the blinking |
 | `light` | `{ ambient, lamps, exposure }` in linear color, instead of Word Bomb's daylight. Up to two lamps `{ x, y, z, color }`; `color` is what arrives at the avatar's middle |
 | `stain` | `{ color, amount, from, wet }`: `from` is `"all"`, `"mouth"`, `"feet"`, `"head"` or `"wounds"` |
 | `apart` | 0 to 1: the body tears into pieces |
@@ -185,13 +190,44 @@ avatars.set(id, {
 
 It is all still one draw call.
 
+### Your own pieces and faces
+
+A story needs its own cast. `extras` adds pieces to your game only: your bundle ships them, nothing is sent to Word Bomb, and no other game sees them.
+
+```js
+const avatars = await createAvatars(gl, {
+  extras: {
+    hats: { mia_bob: "./looks/pieces.glb", tom_cap: "./looks/pieces.glb" },
+    tops: { mia_jacket: "./looks/mia_jacket.webp" },
+    expressions: {
+      image: "./looks/faces.webp", cols: 8, rows: 4,
+      faces: { calm: { open: 0, shut: 1, talk: 2, wide: 3 }, blush: { open: 4, shut: 5 }, wink: 6 },
+      styles: { lashes: { calm: { open: 8, shut: 9, talk: 10, wide: 11 } } },
+    },
+  },
+});
+
+const mia = avatars.look({ colour: "#e8a070", hat: "mia_bob", neck: "neck_scarf", top: "mia_jacket", style: "lashes" });
+await avatars.add("mia", mia, "Mia");
+avatars.set("mia", { x: 0, y: 0, z: 0, yaw: 0, speed: 0, face: "calm", talk: speaking ? 1 : 0, gaze: { x: -0.6, y: 0.2 } });
+const portrait = await avatars.image(mia, 256, "idle", { frame: "head", face: "blush" });
+```
+
+- `hats`, `necks`, `faces`: the url or `ArrayBuffer` of a `.glb`. One file may hold many pieces, each a mesh with the piece's name.
+- `tops`, `pants`, `expressions.image`: a url, an `ArrayBuffer`, a canvas or an `ImageBitmap`. Clothes are 512 x 256 pictures.
+- An expression needs only its `open` cell. With `shut` it blinks, with `talk` (and `wide`) it speaks. A name Word Bomb has too, like `idle`, replaces that face on every avatar in your game.
+- `styles` draws the same names in other ways; a look picks one with `style`.
+- Up to 48 avatars with any mix of your pieces and Word Bomb's stay one draw call.
+
+The exact file formats and limits are in [AGENTS.md](AGENTS.md#extras).
+
 ### Helpers
 
 When following a world, a numeric `clipTime` on a followed entity is passed through with the clip selected by `pose(entity)`. A separate view of the entities can supply these times without changing network state.
 
 - `followPlayers(avatars, world, kind, options?)`: `follow` with each owner's `wb.player(sid).look` and `.name`.
 - `dashOnCue(avatars, world, cue = "dash")`: plays `dash` on an owner's avatar when their entity fires the cue; returns the unsubscribe.
-- `catalog()`: every hat, neck and face piece, the color count, costumes, clips, emotes and expressions this build knows.
+- `catalog()`: every hat, neck and face piece, top and pair of pants, the color count, costumes, clips, emotes and expressions this build knows.
 - `emoteTiming(name)`: `{ seconds, face }` of an emote or clip.
 - `assetUrl(name, base?)`, `isAssetName(name)`, `roomHost()`, `filesHost(base?)`.
 

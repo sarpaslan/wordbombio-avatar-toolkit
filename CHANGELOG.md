@@ -2,6 +2,26 @@
 
 All notable changes to `@wordbombio/avatar-toolkit`. Versions follow [semver](https://semver.org).
 
+## 0.3.0 - 2026-12-25
+
+### Added
+
+- Tops and pants: avatars wear every shirt, jacket, suit and pair of pants Word Bomb has. `catalog()` lists them as `tops` and `pants`.
+- `extras` in `createAvatars` brings your game's own hats, neck pieces, face pieces, tops, pants and expressions. Only your game loads them, and Word Bomb never hears of them.
+- `avatars.look({ colour, hat, neck, face, top, pants, style, from })` makes a look from names, your extras and any `#rrggbb` colour included.
+- `talk` on `set()` poses moves the mouth while a character speaks, `gaze` slides the face to where it looks, and `blink: false` holds a stare.
+- `face` picks your own expressions too, `_shut`, `_talk`, `_wide` and `_talkShut` after a name hold that one cell, and `emote(id, clip, { face })` and `image(..., { face })` take a face of their own.
+
+### Changed
+
+- `outlines(0)` leaves the ink triangles out, which halves what the graphics card draws.
+- Portraits and full figures share one shader, so the first pictures are ready about three times as fast.
+- `state: "plain"` covers texture units 0 to 4 (0 to 5 with extra expressions), `TEXTURE_2D_ARRAY` included.
+
+### Fixed
+
+- The steps of an avatar with a `size` fit its legs, so small ones no longer slide over the floor and big ones no longer trip along.
+
 ## 0.2.0 - 2026-12-23
 
 ### Added

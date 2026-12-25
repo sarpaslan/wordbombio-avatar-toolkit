@@ -81,7 +81,7 @@ function pickHost(options: CreateOptions): AvatarHost {
 export async function createAvatars(target: HTMLCanvasElement | WebGL2RenderingContext | null, options: CreateOptions = {}): Promise<Avatars> {
   const state = options.state ?? "restore";
   if (state !== "restore" && state !== "plain") throw new TypeError(`createAvatars: state is "restore" or "plain"`);
-  const avatars = await render(target, pickHost(options), state === "plain");
+  const avatars = await render(target, pickHost(options), { plain: state === "plain", extras: options.extras });
   const footsteps = avatars.footsteps.bind(avatars);
   const sound = wbMethod("playSound");
   const wordbombSteps = sound ? (step: AvatarStep) => void sound(step.sound, { volume: step.volume, rate: step.rate }) : null;

@@ -64,6 +64,9 @@ export interface AvatarPose {
   reach?: { left?: Spot | null; right?: Spot | null } | null;
   bend?: ((joints: Joints) => void) | null;
   face?: Face | string | null;
+  talk?: number;
+  gaze?: { x?: number; y?: number } | null;
+  blink?: boolean;
   light?: LightSpec | null;
   stain?: StainSpec | null;
   apart?: number;
@@ -107,6 +110,53 @@ export interface FollowOptions {
 export interface ImageOptions {
   costume?: Costume | string;
   frame?: "body" | "head";
+  face?: Face | string;
+}
+
+export interface EmoteFace {
+  face?: Face | string;
+}
+
+export type ExtraFile = ArrayBuffer | string | URL;
+export type ExtraImage = ExtraFile | HTMLCanvasElement | OffscreenCanvas | ImageBitmap;
+
+export interface ExpressionCells {
+  open: number;
+  shut?: number;
+  talk?: number;
+  wide?: number;
+  talkShut?: number;
+}
+
+export type ExpressionMap = Readonly<Record<string, number | ExpressionCells>>;
+
+export interface ExpressionSpec {
+  image: ExtraImage;
+  cols: number;
+  rows: number;
+  box?: { x: number; y: number; w: number; h: number };
+  faces?: ExpressionMap;
+  styles?: Readonly<Record<string, ExpressionMap>>;
+}
+
+export interface Extras {
+  hats?: Readonly<Record<string, ExtraFile>>;
+  necks?: Readonly<Record<string, ExtraFile>>;
+  faces?: Readonly<Record<string, ExtraFile>>;
+  tops?: Readonly<Record<string, ExtraImage>>;
+  pants?: Readonly<Record<string, ExtraImage>>;
+  expressions?: ExpressionSpec | null;
+}
+
+export interface LookSpec {
+  from?: string | null;
+  colour?: number | string | null;
+  hat?: string | null;
+  neck?: string | null;
+  face?: string | null;
+  top?: string | null;
+  pants?: string | null;
+  style?: string | null;
 }
 
 export interface FootstepOptions {
@@ -163,6 +213,7 @@ export interface Avatars {
   readonly emotes: readonly Emote[];
   readonly clips: readonly Clip[];
   readonly costumes: readonly Costume[];
+  look(spec: LookSpec): string;
   add(id: string, look: string, name?: string, options?: AvatarOptions): Promise<void>;
   remove(id: string): void;
   hide(id: string): void;
@@ -176,7 +227,7 @@ export interface Avatars {
   camera(follow: { x: number; y: number; z: number } | null): AvatarView;
   image(look: string, px: number, clip?: Clip | string, options?: ImageOptions): Promise<ImageBitmap>;
   plates(on: boolean): void;
-  emote(id: string, name: Clip | string | null): void;
+  emote(id: string, name: Clip | string | null, options?: EmoteFace | null): void;
   emoteLabel(name: string): string;
   dash(id: string, seconds?: number): void;
   hand(id: string, side: Side): Float32Array | null;
@@ -198,12 +249,15 @@ export interface CreateOptions {
   base?: string;
   labels?: Readonly<Record<string, string>> | null;
   state?: "restore" | "plain";
+  extras?: Extras | null;
 }
 
 export interface AvatarCatalog {
   hats: string[];
   necks: string[];
   faces: string[];
+  tops: string[];
+  pants: string[];
   colours: number;
   costumes: string[];
   clips: string[];
