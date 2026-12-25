@@ -1,5 +1,5 @@
-import { AVATAR_ASSET_NAME, avatarAssetUrl, avatarCatalog, emoteInfo, createAvatars as render, NEAR_DEPTH as nearDepth, STAINS as stains } from "wordbomb:renderer";
-import type { AvatarCatalog, EmoteInfo, StainFrom } from "./types.js";
+import { AVATAR_ASSET_NAME, avatarAssetUrl, avatarCatalog, emoteInfo, createAvatars as render, NEAR_DEPTH as nearDepth, STAINS as stains, TOON as toon, TOON_GLSL as toonGlsl } from "wordbomb:renderer";
+import type { AvatarCatalog, EmoteInfo, StainFrom, ToonLook } from "./types.js";
 import type { AvatarHost, Avatars, AvatarStep, CreateOptions, FollowOptions, FollowWorld, FootstepOptions } from "./types.js";
 
 export type * from "./types.js";
@@ -9,6 +9,8 @@ export type { Axes, Body, Bounds, Box, Circle, EmoteOptions, SlideOptions, Solid
 export const WORDBOMB_ORIGIN = "https://wordbomb.io";
 export const NEAR_DEPTH: number = nearDepth;
 export const STAINS: readonly StainFrom[] = stains;
+export const TOON: ToonLook = toon;
+export const TOON_GLSL: string = toonGlsl;
 
 interface CueWorld {
   on(event: "cue", fn: (cue: { entity: { owner: string | null }; name: string }) => void): () => void;

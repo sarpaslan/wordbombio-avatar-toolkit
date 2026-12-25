@@ -2,6 +2,21 @@
 
 All notable changes to `@wordbombio/avatar-toolkit`. Versions follow [semver](https://semver.org).
 
+## 0.4.0 - 2026-12-25
+
+### Added
+
+- `extras.gear` and `avatars.gear(id, list)`: helmets, armour, backpacks and wings of your own over the player's look, up to 12 pieces at once, each with a `tint` for its dyeable parts and a `shine` that moves over it. A piece spreads over any bones, brings joints of its own for `bend` to turn, and can hide the hat or neck piece while it is worn.
+- `image(..., { gear })` draws a portrait with gear on.
+- `joint(id, name)`: a world matrix for any joint, to fasten your own models to an avatar.
+- `grip(id, side)`: a hand matrix with fixed axes, for tools and weapons.
+- `size` on `set()` poses grows or shrinks an avatar while it moves, its gear and hand matrices with it.
+- `TOON` and `TOON_GLSL`: the avatars' ink colour and width and Word Bomb's daylight, so your own models can match them.
+
+### Fixed
+
+- The docs say which way the axes of `hand(id, side)` point.
+
 ## 0.3.0 - 2026-12-25
 
 ### Added

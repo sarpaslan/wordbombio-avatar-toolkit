@@ -18,10 +18,10 @@ export type Joint =
 export interface Joints {
   readonly time: number;
   readonly stride: number;
-  turn(joint: Joint, x: number, y?: number, z?: number): void;
-  hold(joint: Joint, x: number, y?: number, z?: number, weight?: number): void;
-  move(joint: Joint, x: number, y?: number, z?: number): void;
-  scale(joint: Joint, x: number, y?: number, z?: number): void;
+  turn(joint: Joint | (string & {}), x: number, y?: number, z?: number): void;
+  hold(joint: Joint | (string & {}), x: number, y?: number, z?: number, weight?: number): void;
+  move(joint: Joint | (string & {}), x: number, y?: number, z?: number): void;
+  scale(joint: Joint | (string & {}), x: number, y?: number, z?: number): void;
 }
 
 export interface Spot {
@@ -71,9 +71,30 @@ export interface AvatarPose {
   stain?: StainSpec | null;
   apart?: number;
   alpha?: number;
+  size?: number;
   near?: boolean;
   shadow?: boolean;
 }
+
+export interface ToonLook {
+  readonly ink: readonly number[];
+  readonly inkWidth: number;
+  readonly inkNear: number;
+  readonly inkFar: number;
+  readonly sunDir: readonly number[];
+  readonly sun: readonly number[];
+  readonly shade: readonly number[];
+  readonly sky: readonly number[];
+  readonly ground: readonly number[];
+}
+
+export interface GearWorn {
+  piece: string;
+  tint?: string | ArrayLike<number> | null;
+  shine?: number;
+}
+
+export type GearList = readonly (string | GearWorn)[];
 
 export interface AvatarOptions {
   costume?: Costume | string;
@@ -111,6 +132,7 @@ export interface ImageOptions {
   costume?: Costume | string;
   frame?: "body" | "head";
   face?: Face | string;
+  gear?: GearList | null;
 }
 
 export interface EmoteFace {
@@ -146,6 +168,7 @@ export interface Extras {
   tops?: Readonly<Record<string, ExtraImage>>;
   pants?: Readonly<Record<string, ExtraImage>>;
   expressions?: ExpressionSpec | null;
+  gear?: Readonly<Record<string, ExtraFile>>;
 }
 
 export interface LookSpec {
@@ -214,6 +237,7 @@ export interface Avatars {
   readonly clips: readonly Clip[];
   readonly costumes: readonly Costume[];
   look(spec: LookSpec): string;
+  gear(id: string, list: GearList | null): Promise<void>;
   add(id: string, look: string, name?: string, options?: AvatarOptions): Promise<void>;
   remove(id: string): void;
   hide(id: string): void;
@@ -231,7 +255,9 @@ export interface Avatars {
   emoteLabel(name: string): string;
   dash(id: string, seconds?: number): void;
   hand(id: string, side: Side): Float32Array | null;
+  grip(id: string, side: Side): Float32Array | null;
   eyes(id: string): Float32Array | null;
+  joint(id: string, name: Exclude<Joint, "hat" | "face">): Float32Array | null;
   outlines(scale: number): void;
   steps(id: string): number;
   footsteps(listener: string | null, play?: ((step: AvatarStep) => void) | null, options?: FootstepOptions): void;

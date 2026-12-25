@@ -38,7 +38,7 @@
 - `follow(world, kind, look, name, { by: "entity" })` makes one avatar per entity (id `#<entity id>`), for creatures. `pose(entity)` returns a clip name, `dress(entity)` returns `{ costume, size, eyes }`.
 - Emotes play on the screen that calls `emote`. To show one to everyone, put it in a field (the `emote` helper) and give `follow` the field name; a change to 1 to 7 plays `emotes[v - 1]`. First sight plays nothing.
 - Emotes show while the avatar stands (speed under 1, no clip or `idle`); walking hides them while their time runs on. Any of `clips` can be played as a one-shot with `emote(id, clip)`; `emoteTiming(clip)` gives its time and face.
-- To put an item in a hand, pass `hold` in every `set` while it is held, then after `draw` read `hand(id, side)` and draw your model with that matrix. It is `null` before the first `draw` that follows the first `hold` or `hand` call for that avatar. The array is reused each frame; copy to keep. `hold: "both"` brings both arms together for something large.
+- To put an item in a hand, pass `hold` in every `set` while it is held, then after `draw` read `grip(id, side)` and draw your model with that matrix: model it standing up along y with its handle at the origin and its edge toward z. `hand` gives the raw bone instead (arm hanging: x the avatar's left, y up the arm, z front; squashed and stretched with the hand). Both are `null` before the first `draw` that follows the first `hold`, `hand` or `grip` call for that avatar. The array is reused each frame; copy to keep. `hold: "both"` brings both arms together for something large.
 - `dash(id)` is visual only: call it from a cue (`dashOnCue`).
 - Footsteps: `footsteps(wb.me.sid)` plays Word Bomb's `valley_step_a`/`valley_step_b` (or `study_step` with `floor: "indoor"`) through `wb.playSound`. Pass your own `play(step)` to use your sounds; `step.sound` names the Word Bomb sound. Costumed avatars make no footsteps (use `steps(id)`), and a costumed listener still hears the others.
 
@@ -70,6 +70,18 @@
 - Mesh `extras.bone`: `head` (default for faces), `hat` (only for hats, their default), `chest` (default for necks), `body` (bends with the body at each height), `torso` (the same without the head), `belly`, `hips`, `armLeft`, `armRight`, `handLeft`, `handRight`, `legLeft`, `legRight`, `footLeft`, `footRight`. Mesh `extras.top`: its highest point, for name plates.
 - Clothes, 512 x 256, transparent where the body shows, each strip wrapped around with the seam at the back: torso 0, 0, 512, 160 (y 0.64 down to 0.12), then at y 160, each 128 x 96: left arm, right arm (y 0.62 to 0.30), left leg, right leg (y 0.265 to 0). The middle column is the front. Pants draw below the top.
 - Expressions: `cols` x `rows` equal cells, cell 0 top left, straight alpha. `box: { x, y, w, h }` is the part of the face a cell covers, in body units from the middle between the eyes, y down; the default `{ x: -0.2, y: -0.2, w: 0.4, h: 0.4 }` is Word Bomb's. Eyes sit at x -0.092 and 0.092. Keep 3 transparent pixels around each cell. `<name>_shut`, `_talk`, `_wide` and `_talkShut` hold one cell; one the face lacks falls back to the nearest it has. The picture takes width x height x 5.3 bytes on the graphics card and is scaled down above `MAX_TEXTURE_SIZE`.
+
+## Gear
+
+`extras: { gear: { name: file } }`, then `gear(id, list)`. An entry is a name or `{ piece, tint, shine }`. At most 64 different pieces, 32 joints among them, 12 worn at once; costumes wear none. `gear` with the same list does nothing, so it may be called every frame, but build the list only when it changes. `remove(id)` forgets the gear, `hide(id)` keeps it.
+
+- Space, units, `POSITION`, `NORMAL`, `COLOR_0`, `_OUTLINE` and `TEXCOORD_0` (sway) are those of other pieces. At most 4000 vertices and 6000 triangles after mirroring. `_PART`: 2 paint, 3 glow (keeps its colour in the dark), 5 sway, plus 8 for no ink line.
+- Mesh `extras.bones`: a list; `_BONE` (one integer per vertex) points into it. An entry is a bone name (as for other pieces, `body` bends with the body), a joint of this piece, or `[bone, bone, share of the second]`. Without `_BONE` the whole piece sits on `extras.bone`, `body` by default.
+- Mesh `extras.mirror`: that many triangles from the start also appear on the other side, with `...Left` and `...Right` swapped in bone and joint names. Model only the avatar's left (+x).
+- Mesh `extras.joints`: `[{ name, on, at: [x, y, z] }]`, hinges of the piece, on a bone or on a joint listed before. Turn them by name in `bend`: `turn`, `hold`, `move`, `scale`. They rest every frame, so set them every frame; a name nobody wears is ignored. A game with `extras.gear` gets no `TypeError` for an unknown joint name for that reason.
+- `_DYE` 0 to 1: how much of `tint` a vertex takes. The tint replaces the hue, the paint's own light and dark stay. `_GLOSS` 0 to 1: polished metal, a bright band above and a dark one below.
+- Mesh `extras.hides`: `"hat"`, `"neck"` or `"face"` (the worn pieces, not the painted face), or a list of them. Mesh `extras.top`: its highest point, for name plates.
+- Fit: the body is round, 0.3 wide at the belly (y 0.3 to 0.4) and 0.26 at the eyes (y 0.735). Leave 0.004 or more between body and gear. Close the inside of a rim that can be seen, the ink line shows there otherwise.
 
 ## Emote fan
 

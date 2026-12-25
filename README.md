@@ -143,13 +143,16 @@ requestAnimationFrame(function frame(now) {
 | `emotes`, `clips`, `costumes` | the 7 fan emotes, all 36 animations, the costumes |
 | `emoteLabel(name)` | an emote's name in the player's language |
 | `dash(id, seconds?)` | the dash stretch, determined face and a dust puff (0.2 s) |
-| `hand(id, side)` | a 4x4 world matrix with its origin in the middle of the avatar's round hand (`"left"` or `"right"`), to draw a held item with |
+| `grip(id, side)` | a 4x4 world matrix to draw a held item with, its origin in the middle of the avatar's round hand (`"left"` or `"right"`). y runs along a held stick, out of the top of the fist, z along the arm away from the shoulder, x to the avatar's left. The axes stay square and are as long as the avatar's `size` |
+| `hand(id, side)` | the same place with the hand bone's own axes: with the arm hanging x is the avatar's left, y up the arm, z the front. It stretches when the hand does |
+| `joint(id, name)` | a 4x4 world matrix at any joint (`"chest"`, `"head"`, ...) with the avatar's own axes, to fasten something to a back or a belt. One frame old before `draw` |
+| `gear(id, list)` | puts [your gear](#gear) on over the look, `null` takes it off; stays until you change it or the avatar goes, a followed one whose entity left included. Resolves once the pieces are there; rejects when one is unknown or fails to load, and the same call again tries once more |
 | `eyes(id)` | a 4x4 world matrix between the avatar's eyes, z out of the face, for a camera that looks through them |
 | `outlines(scale)` | the ink lines around avatars: 1 is Word Bomb's, 0 is none and draws half the triangles |
 | `steps(id)` | footfalls so far |
 | `footsteps(listener, play?, options?)` | the rooms' footsteps; with no `play` they go to `wb.playSound` with Word Bomb's step sounds. `options`: `range`, `perSecond`, `full`, `silent`, `floor` (`"outdoor"`, `"indoor"`) |
 | `fan(id, pick, options?)` | the houses' emote fan as a fixed HUD button. `options`: `corner` (`"bottom-left"`, `"bottom-right"`, `"top-left"`, `"top-right"`, `"bottom"`), `x`, `y` (px from the edges), `size` (button px), `theme` (`plate`, `rim`, `accent`, `key`, `keyInk`, `keyRim`, `shadow`, `border`, `radius`), `className` |
-| `image(look, px, clip?, { costume, frame, face })` | an `ImageBitmap` of an avatar (8 to 512 px), `frame: "head"` for a portrait, `face` for its expression, for your menus and icons |
+| `image(look, px, clip?, { costume, frame, face, gear })` | an `ImageBitmap` of an avatar (8 to 512 px), `frame: "head"` for a portrait, `face` for its expression, for your menus and icons |
 | `glow(view?)`, `night(level)` | self-lit parts after your own lighting pass, and lighting for dark scenes |
 | `preload(costume)`, `dispose()` | |
 
@@ -163,7 +166,7 @@ Every field is optional and belongs to one `set`: leave it out and it ends, blen
 | `limp` | 0 to 1: how far the body stops holding itself up. Loose parts hang down and swing when it moves |
 | `at` | a 4x4 matrix that places the avatar's feet and axes, instead of `x`, `y`, `z` and `yaw`: a seat, a mount, a rope |
 | `reach` | `{ left, right }`, world points for the hands. The arms bend and stretch to get there |
-| `bend` | `(joints) => void`, called for every drawn frame after the clip: `joints.turn("head", x, y, z)` adds radians, `hold` sets them, `move` and `scale` shift and size a joint, `time` and `stride` are the clocks |
+| `bend` | `(joints) => void`, called for every drawn frame after the clip: `joints.turn("head", x, y, z)` adds radians (joints of [your gear](#gear) too), `hold` sets them, `move` and `scale` shift and size a joint, `time` and `stride` are the clocks |
 | `face` | an expression: `idle`, `happy`, `sad`, `shock`, `laugh`, `dizzy`, `cry`, `determined`, `haunted`, `shut`, `hollow`, or [one of yours](#your-own-pieces-and-faces) |
 | `talk` | 0 to 1, how loud the character speaks: 1 while its text runs, 0 in the pauses, or a voice's loudness. The mouth moves by itself. Faces without an open mouth nod a little |
 | `gaze` | `{ x, y }` from -1 to 1 slides the painted face over the head: x 1 is the avatar's left, y 1 is up |
@@ -171,6 +174,7 @@ Every field is optional and belongs to one `set`: leave it out and it ends, blen
 | `light` | `{ ambient, lamps, exposure }` in linear color, instead of Word Bomb's daylight. Up to two lamps `{ x, y, z, color }`; `color` is what arrives at the avatar's middle |
 | `stain` | `{ color, amount, from, wet }`: `from` is `"all"`, `"mouth"`, `"feet"`, `"head"` or `"wounds"` |
 | `apart` | 0 to 1: the body tears into pieces |
+| `size` | 0.25 to 4, instead of the `size` of `add`, so an avatar can grow or shrink while it moves |
 | `alpha`, `shadow`, `near` | see-through, no ground shadow, and depth in front of your scene |
 
 ```js
@@ -221,6 +225,25 @@ const portrait = await avatars.image(mia, 256, "idle", { frame: "head", face: "b
 
 The exact file formats and limits are in [AGENTS.md](AGENTS.md#extras).
 
+### Gear
+
+Gear is worn over the player's own look: armour, a backpack, wings. Give the pieces in `extras.gear`, then say who wears what.
+
+```js
+const avatars = await createAvatars(gl, {
+  extras: { gear: { helmet: "./gear/iron.glb", chestplate: "./gear/iron.glb", wings: "./gear/wings.glb" } },
+});
+
+avatars.gear(sid, ["chestplate", { piece: "helmet", tint: "#3f7de0", shine: 0.6 }, "wings"]);
+avatars.set(sid, { x, y, z, yaw, speed, bend: (joints) => joints.turn("wingLeft", 0, Math.sin(joints.time * 6)) });
+```
+
+- `tint` colours the parts of a piece that were painted as dyeable, light and dark kept. `shine` is 0 to 1.
+- A piece loads the first time somebody wears it; `gear` resolves when all of the list is there. It can be called before `add`, and a piece that hides the hat gives it back when it comes off.
+- Gear follows `light`, `alpha`, `near` and `outlines` like the body. An avatar with gear costs one more draw call, however many pieces it wears.
+
+The file format is in [AGENTS.md](AGENTS.md#gear).
+
 ### Helpers
 
 When following a world, a numeric `clipTime` on a followed entity is passed through with the clip selected by `pose(entity)`. A separate view of the entities can supply these times without changing network state.
@@ -228,6 +251,7 @@ When following a world, a numeric `clipTime` on a followed entity is passed thro
 - `followPlayers(avatars, world, kind, options?)`: `follow` with each owner's `wb.player(sid).look` and `.name`.
 - `dashOnCue(avatars, world, cue = "dash")`: plays `dash` on an owner's avatar when their entity fires the cue; returns the unsubscribe.
 - `catalog()`: every hat, neck and face piece, top and pair of pants, the color count, costumes, clips, emotes and expressions this build knows.
+- `TOON`: the avatars' look in linear colour, `{ ink, inkWidth, inkNear, inkFar, sunDir, sun, shade, sky, ground }`. `TOON_GLSL`: the same as shader functions, `AVATAR_INK`, `avatarInk(viewPosition, viewNormal)` (where a hull vertex of the ink line goes), `avatarLight(normal)` (Word Bomb's daylight) and `avatarColor(linear)` (to the screen).
 - `emoteTiming(name)`: `{ seconds, face }` of an emote or clip.
 - `assetUrl(name, base?)`, `isAssetName(name)`, `roomHost()`, `filesHost(base?)`.
 
