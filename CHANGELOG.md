@@ -2,6 +2,22 @@
 
 All notable changes to `@wordbombio/avatar-toolkit`. Versions follow [semver](https://semver.org).
 
+## 0.5.0 - 2026-12-27
+
+### Added
+
+- `build` on `add()`, `set()` and `image()`, from -1 (stocky) over 0 (as always) to 1 (skinny: narrow body, long thin arms and legs). Every hat, neck, face piece, top, pants and gear fits. `measures(build)` gives the sizes, for hit tests. Needs `limbs: true`.
+- `createAvatars(gl, { limbs: true })`: soft elbows and knees. A hand or foot closer than the limb is long bends it.
+- `reach` takes `footLeft` and `footRight`, a `pole` for the way an elbow or knee points, and `pitch` and `yaw` for a foot. `joints.fold(limb, angle)` in `bend` bends a limb that reaches for nothing.
+- `createAvatars(gl, { smooth: true })`: a finer body for avatars that are large on the screen.
+- `createAvatars(gl, { lod: true })`: a lighter body and fewer pose updates for small avatars, no poses for the ones out of view.
+- `light.edge`: a light on the outline, from behind or from a direction, so a dark suit stands out in a dark room.
+- `createAvatars(gl, { tone })`: your own GLSL function in place of the filmic curve.
+
+### Fixed
+
+- `reach` takes a point as `[x, y, z]` too. It was ignored without a word.
+
 ## 0.4.0 - 2026-12-25
 
 ### Added

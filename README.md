@@ -124,13 +124,17 @@ requestAnimationFrame(function frame(now) {
 | `base` | `"https://wordbomb.io"` | where `"files"` fetches from, like `"http://localhost:5173"` |
 | `labels` | Word Bomb's | emote names for the fan, `{ emotes, wave, cheer, ... }` |
 | `state` | `"restore"` | `"restore"`: `draw` reads the WebGL state it touches and puts it back. `"plain"`: `draw` asks WebGL nothing, which saves about 1 ms a frame on a PC and more on a phone; you hand over plain state and get plain state back ([what that means](AGENTS.md#drawing)) |
+| `limbs` | `false` | `true`: soft elbows and knees, [builds](#builds-and-bending-limbs) and points for the feet |
+| `smooth` | `false` | `true`: a finer body for an avatar taller than about 170 px on the screen. About 20 MB on the graphics card, so for good devices |
+| `lod` | `false` | `true`: avatars under about 70 px get a lighter body and a new pose every second or third frame, the ones out of view none |
+| `tone` | | `{ glsl, name, uniforms }`: a GLSL function `vec3 name(vec3 light)` that turns linear light into the color on the screen, for avatars with a `light` |
 | `extras` | | your game's own pieces, clothes and expressions, [below](#your-own-pieces-and-faces) |
 
 ### `Avatars`
 
 | Member | |
 |---|---|
-| `add(id, look, name?, options?)` | adds or redresses an avatar, hidden until its first `set`; resolves once its pieces loaded. `options`: `costume` (`"monster"`), `size` (0.25 to 4), `eyes` (false sleeps a costume's eyes) |
+| `add(id, look, name?, options?)` | adds or redresses an avatar, hidden until its first `set`; resolves once its pieces loaded. `options`: `costume` (`"monster"`), `size` (0.25 to 4), `build` (-1 to 1, needs `limbs`), `eyes` (false sleeps a costume's eyes) |
 | `look({ colour, hat, neck, face, top, pants, style, from })` | a look code from names, for characters of your own. `colour` is a number or `#rrggbb`, `from` another look to start with. An unknown name throws |
 | `remove(id)` | |
 | `hide(id)` | not drawn until its next `set`; an avatar you stop setting stays where it was |
@@ -152,7 +156,7 @@ requestAnimationFrame(function frame(now) {
 | `steps(id)` | footfalls so far |
 | `footsteps(listener, play?, options?)` | the rooms' footsteps; with no `play` they go to `wb.playSound` with Word Bomb's step sounds. `options`: `range`, `perSecond`, `full`, `silent`, `floor` (`"outdoor"`, `"indoor"`) |
 | `fan(id, pick, options?)` | the houses' emote fan as a fixed HUD button. `options`: `corner` (`"bottom-left"`, `"bottom-right"`, `"top-left"`, `"top-right"`, `"bottom"`), `x`, `y` (px from the edges), `size` (button px), `theme` (`plate`, `rim`, `accent`, `key`, `keyInk`, `keyRim`, `shadow`, `border`, `radius`), `className` |
-| `image(look, px, clip?, { costume, frame, face, gear })` | an `ImageBitmap` of an avatar (8 to 512 px), `frame: "head"` for a portrait, `face` for its expression, for your menus and icons |
+| `image(look, px, clip?, { costume, frame, face, gear, build })` | an `ImageBitmap` of an avatar (8 to 512 px), `frame: "head"` for a portrait, `face` for its expression, for your menus and icons |
 | `glow(view?)`, `night(level)` | self-lit parts after your own lighting pass, and lighting for dark scenes |
 | `preload(costume)`, `dispose()` | |
 
@@ -165,15 +169,16 @@ Every field is optional and belongs to one `set`: leave it out and it ends, blen
 | `carriedBy` | the id of the avatar that carries this one. The carrier bends down, lifts it in 0.8 s and holds it across both arms; it lies limp, and its head and feet swing with the steps. Leave the field out to have it laid down at its own `x`, `y`, `z` (use the `lie` clip there). For first person, pass a 4x4 matrix in place of the id: where the body rests in front of your camera |
 | `limp` | 0 to 1: how far the body stops holding itself up. Loose parts hang down and swing when it moves |
 | `at` | a 4x4 matrix that places the avatar's feet and axes, instead of `x`, `y`, `z` and `yaw`: a seat, a mount, a rope |
-| `reach` | `{ left, right }`, world points for the hands. The arms bend and stretch to get there |
+| `reach` | `{ left, right, footLeft, footRight }`, world points for the hands and, with `limbs`, for the soles of the feet, each `{ x, y, z }` or `[x, y, z]`. The arms stretch to get there, with `limbs` they bend first |
 | `bend` | `(joints) => void`, called for every drawn frame after the clip: `joints.turn("head", x, y, z)` adds radians (joints of [your gear](#gear) too), `hold` sets them, `move` and `scale` shift and size a joint, `time` and `stride` are the clocks |
 | `face` | an expression: `idle`, `happy`, `sad`, `shock`, `laugh`, `dizzy`, `cry`, `determined`, `haunted`, `shut`, `hollow`, or [one of yours](#your-own-pieces-and-faces) |
 | `talk` | 0 to 1, how loud the character speaks: 1 while its text runs, 0 in the pauses, or a voice's loudness. The mouth moves by itself. Faces without an open mouth nod a little |
 | `gaze` | `{ x, y }` from -1 to 1 slides the painted face over the head: x 1 is the avatar's left, y 1 is up |
 | `blink` | `false` stops the blinking |
-| `light` | `{ ambient, lamps, exposure }` in linear color, instead of Word Bomb's daylight. Up to two lamps `{ x, y, z, color }`; `color` is what arrives at the avatar's middle |
+| `light` | `{ ambient, lamps, exposure, edge }` in linear color, instead of Word Bomb's daylight. Up to two lamps `{ x, y, z, color }`; `color` is what arrives at the avatar's middle. `edge: { color, x, y, z, width }` lights the outline from the direction `x, y, z`, or from behind without one; `width` 0 to 1, 0.45 by default |
 | `stain` | `{ color, amount, from, wet }`: `from` is `"all"`, `"mouth"`, `"feet"`, `"head"` or `"wounds"` |
 | `apart` | 0 to 1: the body tears into pieces |
+| `build` | -1 to 1, instead of the `build` of `add` |
 | `size` | 0.25 to 4, instead of the `size` of `add`, so an avatar can grow or shrink while it moves |
 | `alpha`, `shadow`, `near` | see-through, no ground shadow, and depth in front of your scene |
 
@@ -193,6 +198,28 @@ avatars.set(id, {
 ```
 
 It is all still one draw call.
+
+### Builds and bending limbs
+
+```js
+const avatars = await createAvatars(gl, { limbs: true, lod: true, smooth: goodDevice });
+await avatars.add("guard", look, undefined, { size: 1.66, build: 1 });
+avatars.set("guard", {
+  x, y, z, yaw, speed: 0, clip: "idle",
+  reach: {
+    right: { x: 0.1, y: 1, z: 0.4, pole: [-1, -1, 0] },
+    left: [0.2, 1, 0.7],
+    footLeft: { x: 0.2, y: 0, z: 0.3 },
+    footRight: { x: -0.2, y: 0, z: -0.4, pitch: 0.7 },
+  },
+  bend: (joints) => joints.move("hips", 0, -0.2, 0),
+});
+```
+
+- `build`: 1 is skinny, 0 the avatar as everyone knows it, -1 stocky. The head, the face and the height stay. `measures(build)` returns heights and radii of head, chest, belly, shoulders, hands, hips and feet for a `size` of 1.
+- `pole` is the way the elbow or knee points, in the avatar's own axes (x its left, y up, z front). Without it elbows go down and out, knees to the front.
+- A foot point is where the sole stands, `pitch` lifts the heel, `yaw` turns the foot, both in radians. Lower the hips with `bend` to crouch or kneel: the knees follow.
+- `joints.fold("armLeft", 1.5)` in `bend` folds a limb without a point to reach for.
 
 ### Your own pieces and faces
 
@@ -252,6 +279,7 @@ When following a world, a numeric `clipTime` on a followed entity is passed thro
 - `dashOnCue(avatars, world, cue = "dash")`: plays `dash` on an owner's avatar when their entity fires the cue; returns the unsubscribe.
 - `catalog()`: every hat, neck and face piece, top and pair of pants, the color count, costumes, clips, emotes and expressions this build knows.
 - `TOON`: the avatars' look in linear colour, `{ ink, inkWidth, inkNear, inkFar, sunDir, sun, shade, sky, ground }`. `TOON_GLSL`: the same as shader functions, `AVATAR_INK`, `avatarInk(viewPosition, viewNormal)` (where a hull vertex of the ink line goes), `avatarLight(normal)` (Word Bomb's daylight) and `avatarColor(linear)` (to the screen).
+- `measures(build?)`: the sizes of a [build](#builds-and-bending-limbs), for hit tests and props.
 - `emoteTiming(name)`: `{ seconds, face }` of an emote or clip.
 - `assetUrl(name, base?)`, `isAssetName(name)`, `roomHost()`, `filesHost(base?)`.
 

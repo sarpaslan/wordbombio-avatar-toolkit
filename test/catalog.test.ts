@@ -3,7 +3,7 @@ import { existsSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { describe, it } from "node:test";
 import { BUNDLE_FOLDER, clientFiles, clientFolder, importMap } from "../src/files.js";
-import type { Clip, Emote, StainFrom } from "../src/types.js";
+import type { Clip, Emote, Measures, StainFrom } from "../src/types.js";
 
 const built = new URL("../dist/client/index.js", import.meta.url);
 const source = new URL("../../wordbomb/client/src/avatar/AvatarShared.ts", import.meta.url);
@@ -25,6 +25,7 @@ interface Kit {
   isAssetName(name: unknown): boolean;
   STAINS: readonly string[];
   NEAR_DEPTH: number;
+  measures(build?: number): Measures;
 }
 
 async function kit(): Promise<Kit> {
@@ -44,6 +45,14 @@ describe("the built renderer", { skip: hasBuild ? false : "run npm run build fir
     assert.deepEqual(new Set(k.catalog().expressions), new Set([...FACES, "shut", "hollow"]));
     assert.deepEqual(k.STAINS, ["all", "mouth", "feet", "head", "wounds"] satisfies StainFrom[]);
     assert.ok(k.NEAR_DEPTH > 0 && k.NEAR_DEPTH < 0.2);
+  });
+
+  it("gives a slimmer body with longer limbs and the same head", async () => {
+    const { measures } = await kit(), usual = measures(), slim = measures(1), stocky = measures(-1);
+    assert.deepEqual(slim.head, usual.head);
+    assert.ok(slim.belly.radius < usual.belly.radius * 0.5 && stocky.belly.radius > usual.belly.radius);
+    assert.ok(slim.leg > usual.leg * 2 && slim.arm > usual.arm * 1.4);
+    assert.deepEqual(measures(9), slim);
   });
 
   it("times every clip as an emote with a face the atlas has", async () => {

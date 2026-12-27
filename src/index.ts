@@ -1,5 +1,5 @@
-import { AVATAR_ASSET_NAME, avatarAssetUrl, avatarCatalog, emoteInfo, createAvatars as render, NEAR_DEPTH as nearDepth, STAINS as stains, TOON as toon, TOON_GLSL as toonGlsl } from "wordbomb:renderer";
-import type { AvatarCatalog, EmoteInfo, StainFrom, ToonLook } from "./types.js";
+import { AVATAR_ASSET_NAME, avatarAssetUrl, avatarCatalog, emoteInfo, createAvatars as render, measuresOf, NEAR_DEPTH as nearDepth, STAINS as stains, TOON as toon, TOON_GLSL as toonGlsl } from "wordbomb:renderer";
+import type { AvatarCatalog, EmoteInfo, Measures, StainFrom, ToonLook } from "./types.js";
 import type { AvatarHost, Avatars, AvatarStep, CreateOptions, FollowOptions, FollowWorld, FootstepOptions } from "./types.js";
 
 export type * from "./types.js";
@@ -43,6 +43,10 @@ export function emoteTiming(name: string): EmoteInfo | null {
   return emoteInfo(name);
 }
 
+export function measures(build = 0): Measures {
+  return measuresOf(build);
+}
+
 export function isAssetName(name: unknown): name is string {
   return typeof name === "string" && AVATAR_ASSET_NAME.test(name);
 }
@@ -83,7 +87,7 @@ function pickHost(options: CreateOptions): AvatarHost {
 export async function createAvatars(target: HTMLCanvasElement | WebGL2RenderingContext | null, options: CreateOptions = {}): Promise<Avatars> {
   const state = options.state ?? "restore";
   if (state !== "restore" && state !== "plain") throw new TypeError(`createAvatars: state is "restore" or "plain"`);
-  const avatars = await render(target, pickHost(options), { plain: state === "plain", extras: options.extras });
+  const avatars = await render(target, pickHost(options), { plain: state === "plain", extras: options.extras, limbs: options.limbs, smooth: options.smooth, lod: options.lod, tone: options.tone });
   const footsteps = avatars.footsteps.bind(avatars);
   const sound = wbMethod("playSound");
   const wordbombSteps = sound ? (step: AvatarStep) => void sound(step.sound, { volume: step.volume, rate: step.rate }) : null;

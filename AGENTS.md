@@ -30,7 +30,7 @@
 - Avatar size: about 1 unit feet to head, 0.9 across. Yaw 0 faces +z; `yaw = atan2(dx, dz)`.
 - `camera(point)`: 32 degree vertical FOV, 52 degrees down from +z, near 0.3, far 200, 17.5 units back at 16:9 (up to 29.75 in portrait), 0.16 s glide. The arrays are reused; copy to keep.
 - Up to 48 avatars plus 8 costumed ones. More are ignored.
-- On a weak phone: `state: "plain"`, and `outlines(0)` for half the triangles.
+- On a weak phone: `state: "plain"`, `outlines(0)` for half the triangles, and `lod: true`. Keep `smooth` for good devices: a near body has 9180 triangles in place of 560.
 
 ## Players and sync
 
@@ -52,7 +52,13 @@
 - `near: true` squeezes depth into the nearest `NEAR_DEPTH` (0.05) of the range. Draw your own hands that must mix with it with `gl.depthRange(0, NEAR_DEPTH)`.
 - `light.lamps[].color` is linear light that arrives at the avatar's middle (0.5 of its height): multiply your lamp by your own falloff at that point first. The renderer reshapes it over the body from the distance, so a lamp in the avatar's own hand works. Without `exposure` colors are clamped; with it they go through a filmic curve, use the number your scene uses.
 - `bend` runs inside `draw` and `image` never calls it. Keep one function per avatar, don't make one per frame. X turns forward and back (negative lifts the head or an arm to the front), Y turns around the spine, Z leans to the side. `hold` has a weight to blend in. An unknown joint name throws a `TypeError`.
-- `reach` points are in world space. An arm stretches to about 1.9 times its length; put the point closer than that.
+- `reach` points are in world space, `{ x, y, z }` or `[x, y, z]`. An arm stretches to about 1.9 times its length; put the point closer than that. With `limbs` an arm stretches to 2.9 times and a leg to 1.3 times.
+- `limbs: true` changes how every avatar stands and walks a little: arms hang with a soft elbow. `build`, `footLeft` and `footRight` throw a `TypeError` without it, `joints.fold` does nothing.
+- With `limbs`, `joints.move("hips", 0, -y, 0)` lowers the body while planted feet stay: do not scale or turn the legs yourself. The solver runs after `bend` and writes arms, hands, legs and feet, so turns of a limb that has a `reach` point are lost; turns of a free arm are kept.
+- `build` 1 moves the joints: hips 0.22 to 0.41, chest 0.46 to 0.54, hip joints 0.2 to 0.40, shoulders in to x 0.147. `joint()`, `hand()`, `grip()` and gear follow. Code of your own with fixed heights reads `measures(build)`.
+- Gear stretches with the body part it sits on: a knee pad gets as long as the leg does.
+- `lod` measures the height on the screen from the matrices you pass to `draw`. An avatar whose `hand`, `grip`, `eyes` or `joint` you read keeps its full rate from the first read on, out of view too, and so does one with `hold`. One with gear that has joints gets a new pose every frame while it is in view.
+- `light.edge` needs a `light`. `tone.glsl` is compiled once, declare its uniforms in it and give them in `uniforms` as `{ value }`; change `value` at any time.
 - `limp` needs motion to swing: it reads how the body moved since the last draw. `carriedBy` brings its own.
 - An emote shows its own `{ face }` first, then a pose's `hollow`, `shut` or extra expression, then the clip's face. After it the pose's `face` is back.
 - `talk` opens the mouth in the rhythm of speech as loud as the number says. Of Word Bomb's faces only `idle` has an open mouth; the others nod.

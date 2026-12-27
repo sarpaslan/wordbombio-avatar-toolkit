@@ -22,6 +22,7 @@ export interface Joints {
   hold(joint: Joint | (string & {}), x: number, y?: number, z?: number, weight?: number): void;
   move(joint: Joint | (string & {}), x: number, y?: number, z?: number): void;
   scale(joint: Joint | (string & {}), x: number, y?: number, z?: number): void;
+  fold(limb: "armLeft" | "armRight" | "legLeft" | "legRight", angle: number): void;
 }
 
 export interface Spot {
@@ -34,10 +35,41 @@ export interface LampSpec extends Spot {
   color: ArrayLike<number>;
 }
 
+export interface EdgeSpec {
+  color: ArrayLike<number>;
+  x?: number;
+  y?: number;
+  z?: number;
+  width?: number;
+}
+
+export interface ToneSpec {
+  glsl: string;
+  name: string;
+  uniforms?: Readonly<Record<string, { value: number | Float32Array | readonly number[] }>>;
+}
+
+export interface ReachSpot extends Spot {
+  pole?: ArrayLike<number> | null;
+}
+
+export interface FootSpot extends ReachSpot {
+  pitch?: number;
+  yaw?: number;
+}
+
+export interface Reach {
+  left?: ReachSpot | ArrayLike<number> | null;
+  right?: ReachSpot | ArrayLike<number> | null;
+  footLeft?: FootSpot | ArrayLike<number> | null;
+  footRight?: FootSpot | ArrayLike<number> | null;
+}
+
 export interface LightSpec {
   ambient?: ArrayLike<number>;
   lamps?: readonly (LampSpec | null | undefined)[];
   exposure?: number;
+  edge?: EdgeSpec | null;
 }
 
 export type StainFrom = "all" | "mouth" | "feet" | "head" | "wounds";
@@ -61,7 +93,7 @@ export interface AvatarPose {
   at?: ArrayLike<number> | null;
   carriedBy?: string | ArrayLike<number> | null;
   limp?: number;
-  reach?: { left?: Spot | null; right?: Spot | null } | null;
+  reach?: Reach | null;
   bend?: ((joints: Joints) => void) | null;
   face?: Face | string | null;
   talk?: number;
@@ -72,6 +104,7 @@ export interface AvatarPose {
   apart?: number;
   alpha?: number;
   size?: number;
+  build?: number;
   near?: boolean;
   shadow?: boolean;
 }
@@ -99,6 +132,7 @@ export type GearList = readonly (string | GearWorn)[];
 export interface AvatarOptions {
   costume?: Costume | string;
   size?: number;
+  build?: number;
   eyes?: boolean;
 }
 
@@ -130,6 +164,7 @@ export interface FollowOptions {
 
 export interface ImageOptions {
   costume?: Costume | string;
+  build?: number;
   frame?: "body" | "head";
   face?: Face | string;
   gear?: GearList | null;
@@ -276,6 +311,24 @@ export interface CreateOptions {
   labels?: Readonly<Record<string, string>> | null;
   state?: "restore" | "plain";
   extras?: Extras | null;
+  limbs?: boolean;
+  smooth?: boolean;
+  lod?: boolean;
+  tone?: ToneSpec | null;
+}
+
+export interface Measures {
+  height: number;
+  head: { y: number; radius: number };
+  eyes: { y: number; z: number };
+  chest: { y: number; radius: number };
+  belly: { y: number; radius: number };
+  shoulder: { x: number; y: number; radius: number };
+  hand: { x: number; y: number; radius: number };
+  hip: { x: number; y: number; radius: number };
+  foot: { x: number; radius: number };
+  arm: number;
+  leg: number;
 }
 
 export interface AvatarCatalog {
