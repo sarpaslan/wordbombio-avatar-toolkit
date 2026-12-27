@@ -267,11 +267,17 @@ export interface ViewPair {
   projection: ArrayLike<number>;
 }
 
+export interface LookColours {
+  readonly top: readonly number[];
+  readonly low: readonly number[];
+}
+
 export interface Avatars {
   readonly emotes: readonly Emote[];
   readonly clips: readonly Clip[];
   readonly costumes: readonly Costume[];
   look(spec: LookSpec): string;
+  colours(look: string): LookColours;
   gear(id: string, list: GearList | null): Promise<void>;
   add(id: string, look: string, name?: string, options?: AvatarOptions): Promise<void>;
   remove(id: string): void;

@@ -2,6 +2,16 @@
 
 All notable changes to `@wordbombio/avatar-toolkit`. Versions follow [semver](https://semver.org).
 
+## 0.6.0 - 2026-12-27
+
+### Added
+
+- `colours(look)`: the body colour of a look at the top and at the bottom, as linear RGB, without drawing a portrait. For hands in first person, map markers and name colours.
+
+### Fixed
+
+- Clothes no longer stop the page when they arrive. Each one was drawn and copied in the frame it was first worn, up to 200 ms on a slower PC. Now it is drawn once when its file has loaded. A canvas of your own for a top or pants wants `{ willReadFrequently: true }` for the same speed, and is read once.
+
 ## 0.5.0 - 2026-12-27
 
 ### Added

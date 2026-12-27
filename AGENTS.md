@@ -74,7 +74,7 @@
 - Pieces: body space, 1 unit is the avatar's height, y up, feet at 0, head to 1.0, face to +z, the avatar's left +x, already in place. One node and one primitive per piece, indexed, no compression. At most 2000 vertices and 3000 triangles, within 2 units of the feet. The biggest piece in a slot sets the buffer size of all 48 avatars: 2000 / 3000 is about 7 MB.
 - Attributes: `POSITION`, `NORMAL`, `COLOR_0` (linear), and optional `_PART` (2 paint, 3 glow, 4 spin, 5 sway, plus 8 for no ink line; one value per triangle), `_OUTLINE` (vec3, where the ink line grows), `TEXCOORD_0` (sway: weight, phase; spin: x and z of the axis).
 - Mesh `extras.bone`: `head` (default for faces), `hat` (only for hats, their default), `chest` (default for necks), `body` (bends with the body at each height), `torso` (the same without the head), `belly`, `hips`, `armLeft`, `armRight`, `handLeft`, `handRight`, `legLeft`, `legRight`, `footLeft`, `footRight`. Mesh `extras.top`: its highest point, for name plates.
-- Clothes, 512 x 256, transparent where the body shows, each strip wrapped around with the seam at the back: torso 0, 0, 512, 160 (y 0.64 down to 0.12), then at y 160, each 128 x 96: left arm, right arm (y 0.62 to 0.30), left leg, right leg (y 0.265 to 0). The middle column is the front. Pants draw below the top.
+- Clothes, 512 x 256, transparent where the body shows, each strip wrapped around with the seam at the back: torso 0, 0, 512, 160 (y 0.64 down to 0.12), then at y 160, each 128 x 96: left arm, right arm (y 0.62 to 0.30), left leg, right leg (y 0.265 to 0). The middle column is the front. Pants draw below the top. A picture is read once, when somebody first wears it: painting on your canvas later changes nothing. Create a canvas for it with `{ willReadFrequently: true }`, or that moment waits for the graphics card.
 - Expressions: `cols` x `rows` equal cells, cell 0 top left, straight alpha. `box: { x, y, w, h }` is the part of the face a cell covers, in body units from the middle between the eyes, y down; the default `{ x: -0.2, y: -0.2, w: 0.4, h: 0.4 }` is Word Bomb's. Eyes sit at x -0.092 and 0.092. Keep 3 transparent pixels around each cell. `<name>_shut`, `_talk`, `_wide` and `_talkShut` hold one cell; one the face lacks falls back to the nearest it has. The picture takes width x height x 5.3 bytes on the graphics card and is scaled down above `MAX_TEXTURE_SIZE`.
 
 ## Gear
@@ -99,7 +99,7 @@
 ## Costumes and portraits
 
 - `add(id, "", name, { costume: "monster" })`: the Haunted House monster, about 2 units tall. Its file loads on first use; `await preload("monster")` first to avoid a blank frame. Good clips: `lurch`, `lunge`, `boo`, `laugh`, `dazed`.
-- `image(look, px, clip, { frame: "head" })` for portraits, `frame: "body"` (default) for full figures, `costume` for the monster. Each call renders again; cache what you show. These are for your game's own UI (menus, icons, the fan).
+- `image(look, px, clip, { frame: "head" })` for portraits, `frame: "body"` (default) for full figures, `costume` for the monster. Each call renders again; cache what you show. These are for your game's own UI (menus, icons, the fan). A portrait makes the browser wait for the graphics card (20 to 100 ms on a slower PC), so ask for them before the action starts. For a body colour alone use `colours(look)`, which draws nothing.
 
 ## Assets
 

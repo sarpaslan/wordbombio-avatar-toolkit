@@ -136,6 +136,7 @@ requestAnimationFrame(function frame(now) {
 |---|---|
 | `add(id, look, name?, options?)` | adds or redresses an avatar, hidden until its first `set`; resolves once its pieces loaded. `options`: `costume` (`"monster"`), `size` (0.25 to 4), `build` (-1 to 1, needs `limbs`), `eyes` (false sleeps a costume's eyes) |
 | `look({ colour, hat, neck, face, top, pants, style, from })` | a look code from names, for characters of your own. `colour` is a number or `#rrggbb`, `from` another look to start with. An unknown name throws |
+| `colours(look)` | `{ top, low }`, the body colour of a look as linear RGB from 0 to 1, for hands in first person or a marker on a map. `low` is the second colour of the ones that have two: the feet, the belly or the stripes |
 | `remove(id)` | |
 | `hide(id)` | not drawn until its next `set`; an avatar you stop setting stays where it was |
 | `set(id, { x, y, z, yaw, speed, clip?, clipTime?, hold? })` | Yaw 0 faces +z. `hold` (`"left"`, `"right"`, `"both"`) keeps those arms out in front while the rest of the body moves as usual. Speed selects idle, walk or run unless a clip is supplied. For an explicit non-idle clip, set `clipTime` in seconds to sample its time-based motion. Omit it for normal playback. Locomotion strides still follow movement. More fields: [posing and lighting](#posing-carrying-and-lighting). |
