@@ -1,9 +1,16 @@
+import type { Act, Hold } from "./names.js";
+
+export type { Act, Hold } from "./names.js";
+
 export type Emote = "wave" | "cheer" | "dance" | "laugh" | "sad" | "shock" | "boo";
 
 export type Clip =
   | "idle" | "walk" | "run" | "jog" | "skip" | "wave" | "cheer" | "dance" | "laugh" | "sad" | "shock" | "boo"
   | "dazed" | "fall" | "lie" | "getup" | "leap" | "hatch" | "drive" | "sit" | "perch" | "lounge" | "bathe" | "swing"
-  | "coffin" | "pole" | "crystal" | "present" | "point" | "peek" | "bow" | "lurch" | "lunge" | "read" | "swim" | "tread";
+  | "coffin" | "pole" | "crystal" | "present" | "point" | "peek" | "bow" | "lurch" | "lunge" | "read" | "swim" | "tread"
+  | "floor" | "crossed" | "kneel" | "knees" | "squat" | "ride" | "pedal" | "sleep" | "curl" | "dead" | "prone" | "downed"
+  | "crawl" | "climb" | "hang" | "pullup" | "pushup" | "situp" | "bench" | "yoga" | "skydive" | "fly" | "glide" | "float"
+  | "jump" | "drop" | "slide" | "skate" | "board" | "limp" | "push" | "pull" | "panic" | "tired" | "sneak" | "balance";
 
 export type Costume = "monster";
 
@@ -81,6 +88,49 @@ export interface StainSpec {
   wet?: number;
 }
 
+export interface HoldPlace {
+  at?: readonly number[];
+  up?: readonly number[];
+  front?: readonly number[];
+}
+
+export interface HoldSpec extends HoldPlace {
+  like?: Hold | (string & {});
+  view?: HoldPlace;
+  other?: readonly number[] | null;
+  wide?: number;
+  sight?: number;
+  hang?: number;
+}
+
+export type Held = Hold | (string & {}) | HoldSpec;
+
+export interface HandsSpec {
+  left?: Held | null;
+  right?: Held | null;
+}
+
+export interface ActSpec {
+  name: Act | (string & {});
+  time?: number;
+  seconds?: number;
+  side?: Side;
+}
+
+export interface AimSpec {
+  yaw?: number;
+  pitch?: number;
+  x?: number;
+  y?: number;
+  z?: number;
+  ready?: number;
+}
+
+export interface ActOptions {
+  seconds?: number;
+  side?: Side;
+}
+
 export interface AvatarPose {
   x: number;
   y: number;
@@ -89,7 +139,12 @@ export interface AvatarPose {
   speed: number;
   clip?: Clip | string;
   clipTime?: number;
-  hold?: Side | "both";
+  hold?: Side | "both" | Held | HandsSpec | null;
+  act?: Act | (string & {}) | ActSpec | null;
+  aim?: AimSpec | null;
+  crouch?: number;
+  heading?: number;
+  view?: "first" | null;
   at?: ArrayLike<number> | null;
   carriedBy?: string | ArrayLike<number> | null;
   limp?: number;
@@ -157,7 +212,7 @@ export type FollowAsk = (owner: string, entity: FollowEntity) => string;
 
 export interface FollowOptions {
   by?: "owner" | "entity";
-  pose?: (entity: FollowEntity) => Clip | string | null | undefined;
+  pose?: (entity: FollowEntity) => Clip | string | Partial<AvatarPose> | null | undefined;
   dress?: AvatarOptions | ((entity: FollowEntity) => AvatarOptions | null | undefined);
   emote?: string;
 }
@@ -167,6 +222,7 @@ export interface ImageOptions {
   build?: number;
   frame?: "body" | "head";
   face?: Face | string;
+  act?: Act | string;
   gear?: GearList | null;
 }
 
@@ -296,7 +352,8 @@ export interface Avatars {
   emoteLabel(name: string): string;
   dash(id: string, seconds?: number): void;
   hand(id: string, side: Side): Float32Array | null;
-  grip(id: string, side: Side): Float32Array | null;
+  grip(id: string, side?: Side | "both"): Float32Array | null;
+  act(id: string, name: Act | (string & {}) | null, options?: ActOptions | null): void;
   eyes(id: string): Float32Array | null;
   joint(id: string, name: Exclude<Joint, "hat" | "face">): Float32Array | null;
   outlines(scale: number): void;
@@ -320,6 +377,7 @@ export interface CreateOptions {
   limbs?: boolean;
   smooth?: boolean;
   lod?: boolean;
+  poses?: boolean;
   tone?: ToneSpec | null;
 }
 
@@ -348,6 +406,8 @@ export interface AvatarCatalog {
   clips: string[];
   emotes: string[];
   expressions: string[];
+  holds: string[];
+  acts: string[];
 }
 
 export interface EmoteInfo {

@@ -35,16 +35,171 @@
 ## Players and sync
 
 - `followPlayers(avatars, world, kind, { emote: "emote" })` is the usual call: one avatar per owner, its id the owner's sid, look and name asked again every sync, so a look that arrives late shows on the next frame.
-- `follow(world, kind, look, name, { by: "entity" })` makes one avatar per entity (id `#<entity id>`), for creatures. `pose(entity)` returns a clip name, `dress(entity)` returns `{ costume, size, eyes }`.
+- `follow(world, kind, look, name, { by: "entity" })` makes one avatar per entity (id `#<entity id>`), for creatures. `pose(entity)` returns a clip name, or an object with any field of `set`: `{ clip, hold, act, aim, crouch, light }`. `dress(entity)` returns `{ costume, size, eyes }`.
 - Emotes play on the screen that calls `emote`. To show one to everyone, put it in a field (the `emote` helper) and give `follow` the field name; a change to 1 to 7 plays `emotes[v - 1]`. First sight plays nothing.
 - Emotes show while the avatar stands (speed under 1, no clip or `idle`); walking hides them while their time runs on. Any of `clips` can be played as a one-shot with `emote(id, clip)`; `emoteTiming(clip)` gives its time and face.
-- To put an item in a hand, pass `hold` in every `set` while it is held, then after `draw` read `grip(id, side)` and draw your model with that matrix: model it standing up along y with its handle at the origin and its edge toward z. `hand` gives the raw bone instead (arm hanging: x the avatar's left, y up the arm, z front; squashed and stretched with the hand). Both are `null` before the first `draw` that follows the first `hold`, `hand` or `grip` call for that avatar. The array is reused each frame; copy to keep. `hold: "both"` brings both arms together for something large.
+- An item in a hand: [Poses](#poses). `hand(id, side)` gives the raw hand bone (arm hanging: x the avatar's left, y up the arm, z front; squashed and stretched with the hand).
 - `dash(id)` is visual only: call it from a cue (`dashOnCue`).
 - Footsteps: `footsteps(wb.me.sid)` plays Word Bomb's `valley_step_a`/`valley_step_b` (or `study_step` with `floor: "indoor"`) through `wb.playSound`. Pass your own `play(step)` to use your sounds; `step.sound` names the Word Bomb sound. Costumed avatars make no footsteps (use `steps(id)`), and a costumed listener still hears the others.
 
+## Poses
+
+Three things say how an avatar looks, and they mix: `hold` (what is in the hands), `act` (what it does) and `clip` (how the whole body is). All go through `set`, or through the object `pose(entity)` returns to `follow`. Never animate arms yourself with `reach` or `bend` for something in these lists.
+
+```js
+avatars.set(id, { x, y, z, yaw, speed, hold: "rifle", aim: { yaw, pitch }, act: { name: "reload", time } });
+avatars.draw(view, projection);
+const m = avatars.grip(id);
+if (m) drawModel(rifle, m);
+```
+
+- Pass them in every `set`, as long as they last. Leaving one out ends it, and everything blends by itself: no timers, no fading in your code.
+- An unknown name warns once in the console and plays nothing (an unknown hold is held like `item`). `catalog().holds`, `.acts` and `.clips` list the names; the types `Hold`, `Act` and `Clip` have them too.
+- The poses are in `poses.js`, which loads on the first use of a hold, act, `aim`, `crouch`, `heading`, `view` or a new clip, and when an avatar sits or lies down. Until it is there, the pose you set last waits and then blends in. Pass `createAvatars(gl, { poses: true })` when the game uses them from the start. `clientFiles()` ships the file; when you copy the toolkit's files by hand, `poses.js` belongs next to `index.js`.
+- Avatars in a costume play clips only.
+- Everything is in avatar heights: an avatar of `size` 1 is 1 unit tall. The matrix of `grip` carries the `size`, so one model fits every avatar.
+
+### Holds
+
+`grip(id)` puts your model's origin and axes where the item is. Model it once like this and it fits every pose, third and first person:
+
+- Origin: where the main hand grips. +y: the way it points up or out of the fist (blade, tip, bristles, bottle neck). +z: its front or edge (muzzle, sharp side, screen, page).
+- The hand is a ball of 0.07 around the grip. Anything closer to the origin than 0.1 disappears in it, so small things must stick out.
+- Read `grip` after `draw`. It is `null` until the avatar was drawn once. The array is reused: copy it to keep it.
+- `hold: { right: "sword", left: "shield" }` holds two things. Ask `grip(id, "right")` and `grip(id, "left")`. When one of them needs two hands, only the right one is held. `{ left: "torch" }` alone puts it in the left hand.
+- With a one-handed item, `grip(id, "left")` is the free hand (a magazine during a reload).
+
+| `hold` | the same with another name | hands | your model |
+|---|---|---|---|
+| `item` | `food` `apple` `ball` `grenade` `key` `radio` `spraycan` | right | a small thing, 0.13 to 0.2 across, its middle at y 0.04 |
+| `tool` | `axe` `hatchet` `pickaxe` `hammer` `wrench` `hoe` `sickle` `bat` `mace` `club` `saw` `pan` | right | handle along y from -0.1, 0.4 to 0.65 long, the working side toward +z |
+| `sword` | | right | grip 0.14 long around the origin, blade up to y 0.7, edge toward +z |
+| `dagger` | `knife` `syringe` `screwdriver` | right | up to y 0.27 |
+| `spear` | | right | shaft from y -0.5 to 0.87 |
+| `staff` | | right | from y -0.45 (the floor) to 0.75 |
+| `wand` | `brush` `spoon` `stick` `pen` | right | 0.2 to 0.35 long along y |
+| `torch` | | right | handle along y, the flame at y 0.34 |
+| `flashlight` | | right | the lens toward +y, 0.27 long |
+| `lantern` | | right | hangs: its handle at the origin, the body down to y -0.3. Swings by itself |
+| `bucket` | `medkit` `bag` `suitcase` `basket` `can` | right | hangs: its handle at the origin, the body from y -0.1 to -0.32, up to 0.24 wide. Swings by itself |
+| `cup` | `mug` `glass` `bottle` `potion` | right | upright from y -0.07, 0.1 wide, up to 0.27 high |
+| `bowl` | `plate` | right | lies on the palm, its bottom at y -0.05, up to 0.24 wide |
+| `platter` | | right | a waiter's tray up at the shoulder, its bottom at y 0, 0.38 wide |
+| `umbrella` | | right | the stick along y from -0.12, the shade at y 0.5 to 0.7, up to 0.76 wide; 0.2 higher over tall hats |
+| `flag` | `balloon` `sign` | right | the pole along y from -0.15 to 0.75, the cloth toward -z |
+| `phone` | `remote` | right | the screen toward +z, 0.09 wide and 0.17 high |
+| `microphone` | | right | the head toward +y |
+| `shield` | | left | the back at z 0, the face toward +z, 0.46 across |
+| `pistol` | | right, both to aim | grip at the origin, muzzle toward +z at z 0.16, sights at y 0.08 |
+| `rifle` | `shotgun` `smg` `sniper` `crossbow` | both | grip at the origin, muzzle at z 0.6, stock to z -0.27, the other hand at z 0.2, sights at y 0.13 |
+| `launcher` | `bazooka` | both | grip at the origin, a tube along z around y 0.12, from z -0.45 to 0.55 |
+| `heavy` | `minigun` `chainsaw` | both | carried at the hip: grip at the origin, the body around y -0.08, up to z 0.65 |
+| `hose` | `extinguisher` | both | the nozzle toward +z, 0.25 long |
+| `bow` | | left | grip at the origin, limbs along y (0.65 high), the string at z -0.17. `aim` draws it in 0.2 s: while aiming the string runs to `grip(id, "right")` and the arrow from there past the grip. At `fire` let both go; `reload` takes a new arrow, then aim again |
+| `big` | `greatsword` `greataxe` `sledgehammer` `katana` | both | handle from y -0.2 to 0.08, up to y 1.07 |
+| `pole` | `broom` `shovel` `mop` `rake` `oar` `pitchfork` | both | the working end at y 0.5 to 0.67 (that is where the floor is), the other end at y -0.5 |
+| `rod` | | both | a fishing rod up to y 0.95 |
+| `box` | `crate` `present` `barrel` `pot` | both | origin in its middle, 0.36 to 0.42 wide; give `wide` for other widths |
+| `tray` | | both | origin in its middle, 0.44 wide, 0.28 deep |
+| `overhead` | | both | above the head, its bottom at y 0, 0.46 wide |
+| `shoulder` | `log` `sack` | right | over the right shoulder, along z, 0.95 long and 0.18 thick |
+| `cradle` | `baby` `cat` | both | origin in its middle, 0.4 wide along x, the head toward +x |
+| `book` | `map` `tablet` `newspaper` | both | the pages toward +z, the top toward +y, 0.35 to 0.45 wide |
+| `camera` | `binoculars` | both | the lens toward +z, 0.2 to 0.27 wide; `aim` brings it to the eyes |
+| `wheel` | | both | origin in its middle, 0.17 in radius, the front toward +z |
+| `bar` | `reins` `handlebar` | both | a bar along x, the hands at x -0.2 and 0.2 |
+| `cart` | `trolley` `wheelbarrow` | both | origin between the two handles, which are at x -0.19 and 0.19; the cart toward +z, the floor at y -0.36. It stays level on the ground by itself. Handles of another height: with your own `at` the floor is at y 0.07 minus that height |
+| `rope` | | both | the rope ahead along +y |
+| `spyglass` | `telescope` | right, both to aim | the eye end at y -0.1, the lens at y 0.3 |
+| `guitar` | `lute` | both | the body around the origin, the neck up to y 0.65, the strings toward +z |
+| `trumpet` | | both | the mouthpiece at z -0.15, the bell at z 0.35 |
+| `violin` | | both | `grip(id, "left")` is the violin (neck at the origin, body to y -0.28, strings +z), `grip(id, "right")` the bow stick along y |
+
+An item that fits none of them is an object: `{ like, at, up, front, other, wide, sight, hang, view }`, each optional.
+
+- `like`: the hold to start from. Its acts (`reload`, `attack`) come with it.
+- `at`: where the origin is, `[x, y, z]` from the avatar's feet, x its left (the right hand is about `[-0.3, 0.45, 0.35]`). `up` and `front`: the ways its +y and +z point.
+- `other`: the spot on the item for the other hand, in the item's own space; `null` for one hand.
+- `wide`: the width of something carried between both hands.
+- `sight`: how high the sights are above the origin, so they meet the eye.
+- `hang`: how far below the origin its weight is, for something that swings; 0 keeps it still.
+- `view`: `{ at, up, front }` for first person, where the eye is at about `[0, 0.71, -0.42]`. Without it the item is where `like` has it on the screen. Give a large item more room: a bigger z.
+
+### Acts
+
+`avatars.act(id, name)` plays it once on this screen: call it from a cue. `act` in `set` lasts as long as it is there. Give `{ name, time }` with the seconds since it began (from your world's ticks) and every screen agrees, late joiners included. Give it in every frame's `set`: it runs on by itself for 0.1 s at most. Without `time` it starts when it first appears; to play the same one again, leave it out of one `set` or use `avatars.act`.
+
+Ask `actTiming(name, hold)` for the times, on the server too (`@wordbombio/avatar-toolkit/move`), and never copy the numbers: `hit` is the moment it lands (deal the damage, start the shot, let go of the thrown item), `every` one round of a repeating act (`hit` comes again in every round), `stays` that it holds its last pose until you end it, `marks` other moments.
+
+| for | acts |
+|---|---|
+| hitting | `attack` `attack2` `attack3` (a combo), `charge` (stays) then `heavy`, `stab`, `bash` (shield), `kick`, `shove` |
+| defending | `block` (stays), `parry`, `dodge`, `roll`, `hurt`, `stagger`, `trip` |
+| shooting | `fire`, `reload`, `cast` (wand, staff, bare hands, and a fishing rod), `throw`, `toss` |
+| changing items | `stow` the old one, `equip` the new one: swap what you draw at `hit`. `inspect`, `twirl` |
+| moving | `land` after a jump, `vault` |
+| working | `mine` `chop` `dig` `hammer` `saw` `sweep` `scrub` `stir` `pour` `paint` `cut` `flip` (pan) `crank` `valve` `pump` `row` `haul` (rope) `reel` and `yank` (rod) `type` `write` `spray` |
+| things in the world | `pickup` (a box too, with both hands) `scoop` (a handful of water, sand or snow) `place` `give` `use` `knock` `open` `pull` `catch` `dribble` `juggle` |
+| food | `eat` `drink` `sip` |
+| music | `play` (guitar, violin, trumpet), `drum` |
+| helping | `heal` `inject` `revive` `pat` |
+| devices | `call` `radio` `tap` `selfie` `photo` `page` (turns one) |
+| people | `wave` `point` `salute` `clap` `highfive` `fistbump` `handshake` `hug` `handhold` `beckon` `stop` `handsup` `blowkiss` `whisper` `talk` `shout` `listen` |
+| feelings | `shrug` `nod` `no` `think` `facepalm` `crossarms` `hips` `pray` `beg` `cover` `cry` `shiver` `yawn` `stretch` `doze` `sneeze` `scratch` `look` `flex` `victory` |
+
+- An act looks different with what is held: `attack`, `block`, `fire`, `reload`, `throw`, `pickup`, `place`, `play` and others have their own version for the holds they make sense with, and a common one for the rest. That is why `actTiming` takes the hold.
+- `fire` again and again: give `time` since the last shot. Raise the gun with `aim`; without it, a shot raises it by itself for a moment.
+- A reload: `marks.out` is when the magazine leaves the gun, `marks.in` when the new one is in. Between them draw it at `grip(id, "left")`. A shotgun repeats one shell a round, a bow takes an arrow (`marks.arrow`), a crossbow is `cocked` and gets its `bolt`.
+- Throwing: at `hit` stop drawing the item in the hand and start your own flying one at the place `grip` gave.
+- `pickup`: at `hit` the item leaves the floor. Give the `hold` in the same `set` as the act, and draw the item on the floor before `hit` and in the hand after it. `place` is the other way round: keep `hold` until the act is over, and draw the item where it was put from `hit` on. The hand that holds the item does it. `side: "left"` picks up something else with the other hand while the right one keeps its item. To put a small thing on the floor instead of a table, play `pickup` and let go at `hit`. Slide it over in 0.1 s, so a spot that is a little off never shows. In first person the hands stay in front of the camera, there the slide is what one sees.
+- Two people: for a high five they stand 1.0 apart, each 0.1 to its own left, for a hug 0.62 apart, face to face. Start both in the same tick.
+- With `speed` above 0 the legs keep walking and the arms do the act.
+
+Where to put what is worked on, for an avatar of size 1, from its feet. This is where the tip or the hand is at `hit`, with items of the sizes above:
+
+| act | the thing |
+|---|---|
+| `mine` | a rock 1.05 ahead, hit at y 0 to 0.2 |
+| `chop` | a trunk 1.0 ahead and 0.25 to the left, hit at y 0.3 |
+| `hammer` | 0.9 ahead at y 0.36 |
+| `dig` | the ground 0.6 ahead, the blade goes 0.35 deep |
+| the same with a `big` hold | 1.5 ahead |
+| `attack` and the other blows | reach ahead: fist 0.75, dagger 1.0, tool 1.05, sword 1.3 to 1.5, spear 1.65, `big` 1.75 |
+| `pickup` | a small thing on the floor 0.55 ahead and 0.1 to the right; a bucket 0.5 ahead, taken by its handle at y 0.3; a staff, spear, bow or broom 0.55 ahead, lying across; the middle of a box 0.54 ahead, of a `log` lying across or an `overhead` crate 0.58 |
+| `place` | a small thing ends 0.6 ahead at y 0.36 (a table, or a bucket on the floor), a box on the floor 0.54 ahead, a `log` or an `overhead` crate on the floor 0.58 ahead |
+| `use` `knock` `open` | a button 0.65 ahead at y 0.53, a door 0.6 ahead, its knob at y 0.69 and 0.18 to the right |
+| `type` | a desk 0.45 ahead, its top at y 0.35 |
+| `write` | paper 0.47 ahead, at y 0.26 for a pen with its tip 0.16 above the grip |
+| `drum` | a drum 0.45 ahead, its top at y 0.39 |
+| `paint` | a canvas standing 0.7 ahead, painted from y 0.5 to 0.7 |
+| `crank` | turns around x at y 0.47, 0.46 ahead, its arm 0.13 long |
+| `valve` | a wheel facing the avatar, 0.42 ahead, its middle at y 0.55, 0.11 in radius |
+| `pump` | a bar 0.45 ahead that goes down from y 0.6 to 0.13 |
+
+### Clips
+
+The new ones, by what they are for. `speed` moves the legs of those that travel.
+
+- Resting: `floor` `crossed` `kneel` `knees` `squat` `sleep` (on the back) `curl` (on the side) `yoga`, and the older `sit` `perch` `lounge` for a seat.
+- Down: `dead` `downed` (crawls slowly) `prone` and `crawl` (both travel).
+- Climbing: `climb` (raise `y`, it follows the way up and down; a ladder 0.42 ahead, rungs every 0.3 from y 0.28, its rails outside x 0.3), `hang` and `pullup` (the bar 1.12 above the feet).
+- Moving: `sneak` `limp` `balance` `push` `pull` `panic` `slide` `skate` `board`, `jump` going up and `drop` falling.
+- Riding and flying: `ride` `pedal`, and `skydive` `fly` `glide` `float`.
+- Sport: `pushup` `situp` `bench`. `tired` for being out of breath.
+
+Going from standing to sitting, kneeling or lying and back is played for you when the clip changes, up to 1.5 from the old spot. `climb`, `crawl`, `hang`, `pullup`, `yoga`, the sport, the lying and the flying clips (not `float`) use both arms themselves: a held item stays in the hand and goes where the hand goes. In all others the arms carry on with `hold` and `act`.
+
+### First person
+
+- `view: "first"` draws only this avatar's arms, in front of the camera of `draw`. The camera is yours: `eyes(id)` gives its place right after `set` (0.735 up, lower with `crouch`), the direction is your own yaw and pitch.
+- Order in a frame: `set`, camera from `eyes`, your world, `draw(view, projection)`, then the item with `grip(id)` and the same camera inside `gl.depthRange(0, NEAR_DEPTH)`, so walls don't cut it.
+- The arms look the same at every field of view and move in on narrow phone screens. Sway, steps, jumps and landing come from how the avatar and the camera move.
+- `aim: { ready: 1 }` brings the sights to the middle of the screen, `ready: 0` lowers the gun to the hip.
+- Only the player's own screen asks for `"first"`. Everybody else gets the same `hold`, `act` and `aim` without it, with `aim: { yaw, pitch }` from the player's view.
+
 ## Posing, carrying and lighting
 
-- All of it goes through `set`, is per avatar and stays one draw call. A field you leave out of the next `set` ends. `follow` calls `set` itself, so avatars that need these fields must be set by hand.
+- All of it goes through `set` or the object `pose(entity)` returns to `follow`, is per avatar and stays one draw call. A field you leave out of the next `set` ends.
 - An avatar you stop setting stays on screen where it was. Call `hide(id)` when it leaves the view or the round; the next `set` brings it back without a load.
 - `carriedBy: carrierId`: send the carrier's `set` as usual, and give the carried one the place on the floor it would lie at. The lift and the lay down take 0.8 s. The first `set` after `add` or `hide` with `carriedBy` starts in the arms. One avatar carries one other; costumed avatars neither carry nor get carried.
 - First person carrying: draw no carrier, and pass a matrix as `carriedBy`. Its columns are the body's left, up (toward the head), front and the feet's position; the length of the first three is a scale on top of `size`. Build it from your camera every frame, let it lag a little behind the look, and set `near: true` once it is up so walls don't cut the body.
@@ -57,7 +212,7 @@
 - With `limbs`, `joints.move("hips", 0, -y, 0)` lowers the body while planted feet stay: do not scale or turn the legs yourself. The solver runs after `bend` and writes arms, hands, legs and feet, so turns of a limb that has a `reach` point are lost; turns of a free arm are kept.
 - `build` 1 moves the joints: hips 0.22 to 0.41, chest 0.46 to 0.54, hip joints 0.2 to 0.40, shoulders in to x 0.147. `joint()`, `hand()`, `grip()` and gear follow. Code of your own with fixed heights reads `measures(build)`.
 - Gear stretches with the body part it sits on: a knee pad gets as long as the leg does.
-- `lod` measures the height on the screen from the matrices you pass to `draw`. An avatar whose `hand`, `grip`, `eyes` or `joint` you read keeps its full rate from the first read on, out of view too, and so does one with `hold`. One with gear that has joints gets a new pose every frame while it is in view.
+- `lod` measures the height on the screen from the matrices you pass to `draw`. An avatar whose `hand`, `grip`, `eyes` or `joint` you read keeps its full rate as long as you read it, out of view too. One with gear that has joints gets a new pose every frame while it is in view.
 - `light.edge` needs a `light`. `tone.glsl` is compiled once, declare its uniforms in it and give them in `uniforms` as `{ value }`; change `value` at any time.
 - `limp` needs motion to swing: it reads how the body moved since the last draw. `carriedBy` brings its own.
 - An emote shows its own `{ face }` first, then a pose's `hollow`, `shut` or extra expression, then the clip's face. After it the pose's `face` is back.

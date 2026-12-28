@@ -1,10 +1,12 @@
 # Word Bomb Avatar Toolkit
 
-Put players' real Word Bomb avatars in your Word Bomb game mode. `@wordbombio/avatar-toolkit` draws them in your own WebGL2 scene with every body color, hat, neck piece, face piece, top and pair of pants Word Bomb has, plays every emote and animation of Word Bomb's avatar rooms, and brings the rooms' name plates, emote fan, footsteps, dash dust, costumes and portraits. Its movement functions (walk, run, dash, sliding against walls) run inside your world's shared `step`, so they predict cleanly on every screen.
+Put players' real Word Bomb avatars in your Word Bomb game mode. `@wordbombio/avatar-toolkit` draws them in your own WebGL2 scene with every body color, hat, neck piece, face piece, top and pair of pants Word Bomb has, plays every emote and animation of Word Bomb's avatar rooms, holds and uses 118 kinds of items in third and first person, and brings the rooms' name plates, emote fan, footsteps, dash dust, costumes and portraits. Its movement functions (walk, run, dash, sliding against walls) run inside your world's shared `step`, so they predict cleanly on every screen.
 
 The core SDK, [`@wordbombio/sdk`](https://github.com/sarpaslan/wordbombio-sdk), only hands your client each player's look (`wb.player(sid).look`, with `avatars: true` in `bot.mode`). Everything that turns a look into an avatar is here.
 
-![24 players with their own outfits and name plates](docs/crowd.png)
+![Avatars mining, fighting, chopping, cooking, playing the guitar, shooting a bow, sleeping, painting and carrying things past](docs/poses.webp)
+
+[Install](#install) | [Quick start](#quick-start) | [Poses](#poses) | [API](#api) | [Gallery](#gallery) | [Notes for AI models](AGENTS.md) | [Changelog](CHANGELOG.md)
 
 ## Install
 
@@ -105,6 +107,85 @@ requestAnimationFrame(function frame(now) {
 
 `drawYourScene` stands for your own ground and props, drawn with the same matrices. That's the whole avatar side: everyone walks as their own avatar with a name plate, the fan (`Q`, `1` to `7`, or a tap) plays an emote that everyone sees, footsteps play Word Bomb's step sounds, and a dash stretches the avatar and kicks up dust.
 
+## Poses
+
+Say what is in the hands with `hold`, what the avatar does with `act`, and how the whole body is with `clip`. They mix: an avatar can kneel, aim a rifle and reload it. Every pose blends into the next, walking and running included, and all of it is still one draw call.
+
+```js
+avatars.set(id, { x, y, z, yaw, speed, hold: "bucket" });
+avatars.draw(view, projection);
+drawModel(bucket, avatars.grip(id));
+```
+
+`grip(id)` is the matrix your item is drawn with, so the item always sits right in the hands. Which way to model it and how big, for every hold: [AGENTS.md](AGENTS.md#holds).
+
+### Hold
+
+![Walking with a sword and shield, bucket, box, lantern, tray, umbrella, book, cat, rifle, bazooka, bow, minigun, staff, torch, greatsword, spear, a crate overhead, a log, shovel, cup, flag, wheelbarrow, guitar and phone](docs/holds.webp)
+
+```js
+avatars.set(id, { ...pose, hold: "box" });
+avatars.set(id, { ...pose, hold: { right: "sword", left: "shield" } });
+avatars.set(id, { ...pose, hold: { like: "rifle", other: [0, 0.03, 0.34], sight: 0.16 } });
+avatars.set(id, { ...pose, hold: "rifle", aim: { x: target.x, y: target.y, z: target.z } });
+```
+
+The second line is two items at once, drawn with `grip(id, "right")` and `grip(id, "left")`. The third is an item of your own that is held like a rifle but is longer. The last one raises it and points it at a target; the head, the chest and the legs follow.
+
+### Act
+
+![Sword combo, heavy swing, spear, shield block, fists and kick, bow, wand, staff, firing and reloading a rifle, pistol, shotgun and bazooka, minigun, grenade, dagger, shield bash, charge, roll and dodge, hurt and stagger, drawing a sword, victory](docs/fight.webp)
+
+![Mining, chopping, digging, hammering, sawing, sweeping, painting, watering, stirring, flipping a pan, fishing, hauling a rope, rowing, picking up and placing a box, cutting, drumming](docs/work.webp)
+
+![Eating, drinking, sipping, playing the guitar, violin and trumpet, waving, clapping, a high five, a hug, saluting, pointing, shrugging, facepalm, thinking, taking a selfie](docs/life.webp)
+
+```js
+world.on("cue", ({ entity, name }) => {
+  if (name === "swing") avatars.act(entity.owner, "attack");
+});
+avatars.set(id, { ...pose, hold: "rifle", act: { name: "reload", time: secondsSinceItBegan } });
+const { seconds, hit } = actTiming("attack", "sword");
+```
+
+`act(id, name)` plays one once. In `set`, an act goes on as long as it is there, and with `time` every screen shows the same moment of it, even for somebody who joins halfway. An act fits what is held: `attack` swings a sword, thrusts a spear and punches with empty hands. `actTiming` says when the blow lands or the magazine is in, and works on your server too (from `/move`).
+
+### Clip
+
+![The 36 new body poses, from sitting on the floor, sleeping, crawling, climbing and hanging to pushing, skating, riding, flying and falling](docs/states.webp)
+
+![Lying down and getting up, sitting down on the floor and on a chair, kneeling, going prone and crawling, being knocked out and getting up](docs/moves.webp)
+
+```js
+avatars.set(id, { x, y, z, yaw, speed: 0, clip: "sleep" });
+avatars.set(id, { x, y, z, yaw, speed, clip: "crawl" });
+```
+
+Sitting down, lying down and getting up play by themselves when the clip changes.
+
+### First person
+
+![A rifle, sword, bow, pickaxe, shotgun, torch, potion and map in first person](docs/first-person.webp)
+
+```js
+avatars.set(wb.me.sid, { x, y, z, yaw, speed, view: "first", hold: "rifle", act, aim: { ready: aiming ? 1 : 0 } });
+const eye = avatars.eyes(wb.me.sid);
+const view = lookFrom(eye[12], eye[13], eye[14], yaw, pitch);
+drawYourScene(view, projection);
+avatars.draw(view, projection);
+gl.depthRange(0, NEAR_DEPTH);
+drawModel(rifle, avatars.grip(wb.me.sid));
+gl.depthRange(0, 1);
+```
+
+The same names, the same item model, the player's own arms. They sway with the steps and the view, and `aim.ready` brings the sights to the eye.
+
+### Loading and updating
+
+The poses are a file of their own, `poses.js` (33 KB packed), that `clientFiles()` ships next to the rest. It loads the first time an avatar needs it, so a game without poses never fetches it. A game that starts with items in the hands passes `poses: true` to `createAvatars` and has them from the first frame.
+
+Names of holds, acts and clips stay, and so do the item sizes. With `"^1.0.0"` in your `package.json`, `npm update @wordbombio/avatar-toolkit` brings better poses and new ones without a change in your code.
+
 ## How it fits together
 
 - **Looks** come from Word Bomb: `avatars: true` fills `wb.player(sid).look`, a short code like `"5.2.0.1.3.0"` (color, hat, neck, face, top, pants).
@@ -123,6 +204,7 @@ requestAnimationFrame(function frame(now) {
 | `source` | `"auto"` | `"room"` (needs `wb.asset`), `"files"` (fetch from `base`), or `"auto"`: the room when there is one |
 | `base` | `"https://wordbomb.io"` | where `"files"` fetches from, like `"http://localhost:5173"` |
 | `labels` | Word Bomb's | emote names for the fan, `{ emotes, wave, cheer, ... }` |
+| `poses` | `false` | `true`: load the [poses](#poses) right away instead of when an avatar first needs them |
 | `state` | `"restore"` | `"restore"`: `draw` reads the WebGL state it touches and puts it back. `"plain"`: `draw` asks WebGL nothing, which saves about 1 ms a frame on a PC and more on a phone; you hand over plain state and get plain state back ([what that means](AGENTS.md#drawing)) |
 | `limbs` | `false` | `true`: soft elbows and knees, [builds](#builds-and-bending-limbs) and points for the feet |
 | `smooth` | `false` | `true`: a finer body for an avatar taller than about 170 px on the screen. About 20 MB on the graphics card, so for good devices |
@@ -139,27 +221,41 @@ requestAnimationFrame(function frame(now) {
 | `colours(look)` | `{ top, low }`, the body colour of a look as linear RGB from 0 to 1, for hands in first person or a marker on a map. `low` is the second colour of the ones that have two: the feet, the belly or the stripes |
 | `remove(id)` | |
 | `hide(id)` | not drawn until its next `set`; an avatar you stop setting stays where it was |
-| `set(id, { x, y, z, yaw, speed, clip?, clipTime?, hold? })` | Yaw 0 faces +z. `hold` (`"left"`, `"right"`, `"both"`) keeps those arms out in front while the rest of the body moves as usual. Speed selects idle, walk or run unless a clip is supplied. For an explicit non-idle clip, set `clipTime` in seconds to sample its time-based motion. Omit it for normal playback. Locomotion strides still follow movement. More fields: [posing and lighting](#posing-carrying-and-lighting). |
-| `follow(world, kind, look, name?, options?)` | keeps one avatar per owner of `kind` (or per entity with `by: "entity"`), synced on every `draw`; `pose(entity)` picks clips, `dress` gives `AvatarOptions`, `emote` names a field that holds 1 to 7 |
+| `set(id, { x, y, z, yaw, speed, clip?, clipTime?, hold?, act?, aim? })` | Yaw 0 faces +z. Speed selects idle, walk or run (from 3.4) unless a clip is supplied. For an explicit non-idle clip, set `clipTime` in seconds to sample its time-based motion. Omit it for normal playback. Locomotion strides still follow movement. More fields: [hands and actions](#hands-and-actions), [posing and lighting](#posing-carrying-and-lighting) |
+| `act(id, name, { seconds, side }?)` | plays one of `catalog().acts` once, on this screen; `null` stops it. `side: "left"` does it with the left hand |
+| `follow(world, kind, look, name?, options?)` | keeps one avatar per owner of `kind` (or per entity with `by: "entity"`), synced on every `draw`; `pose(entity)` returns a clip or an object with any `set` field (`{ clip, hold, act, aim }`), `dress` gives `AvatarOptions`, `emote` names a field that holds 1 to 7 |
 | `draw(view, projection)` / `draw(camera(...))` | draws into your bound framebuffer after your scene |
 | `camera(follow)` | the rooms' camera: `{ view, projection }` gliding after a point |
 | `plates(on)` | name plates over named avatars |
 | `emote(id, name, { face }?)` | plays one of `emotes`, or any of `clips` once, with its face or the one you name; `null` stops |
-| `emotes`, `clips`, `costumes` | the 7 fan emotes, all 36 animations, the costumes |
+| `emotes`, `clips`, `costumes` | the 7 fan emotes, all 72 animations, the costumes |
 | `emoteLabel(name)` | an emote's name in the player's language |
 | `dash(id, seconds?)` | the dash stretch, determined face and a dust puff (0.2 s) |
-| `grip(id, side)` | a 4x4 world matrix to draw a held item with, its origin in the middle of the avatar's round hand (`"left"` or `"right"`). y runs along a held stick, out of the top of the fist, z along the arm away from the shoulder, x to the avatar's left. The axes stay square and are as long as the avatar's `size` |
+| `grip(id, side?)` | a 4x4 world matrix to draw the held item with, read after `draw`. Without a `side` it is the item of the `hold`, whichever hand or hands it takes; `"left"` and `"right"` ask for one hand's. y is the way the item points up or out of the fist, z its front. The axes stay square and are as long as the avatar's `size` |
 | `hand(id, side)` | the same place with the hand bone's own axes: with the arm hanging x is the avatar's left, y up the arm, z the front. It stretches when the hand does |
 | `joint(id, name)` | a 4x4 world matrix at any joint (`"chest"`, `"head"`, ...) with the avatar's own axes, to fasten something to a back or a belt. One frame old before `draw` |
 | `gear(id, list)` | puts [your gear](#gear) on over the look, `null` takes it off; stays until you change it or the avatar goes, a followed one whose entity left included. Resolves once the pieces are there; rejects when one is unknown or fails to load, and the same call again tries once more |
-| `eyes(id)` | a 4x4 world matrix between the avatar's eyes, z out of the face, for a camera that looks through them |
+| `eyes(id)` | a 4x4 world matrix between the avatar's eyes, z out of the face, for a camera that looks through them. With `view: "first"` it is where the camera belongs, crouching included, as soon as `set` was called |
 | `outlines(scale)` | the ink lines around avatars: 1 is Word Bomb's, 0 is none and draws half the triangles |
 | `steps(id)` | footfalls so far |
 | `footsteps(listener, play?, options?)` | the rooms' footsteps; with no `play` they go to `wb.playSound` with Word Bomb's step sounds. `options`: `range`, `perSecond`, `full`, `silent`, `floor` (`"outdoor"`, `"indoor"`) |
 | `fan(id, pick, options?)` | the houses' emote fan as a fixed HUD button. `options`: `corner` (`"bottom-left"`, `"bottom-right"`, `"top-left"`, `"top-right"`, `"bottom"`), `x`, `y` (px from the edges), `size` (button px), `theme` (`plate`, `rim`, `accent`, `key`, `keyInk`, `keyRim`, `shadow`, `border`, `radius`), `className` |
-| `image(look, px, clip?, { costume, frame, face, gear, build })` | an `ImageBitmap` of an avatar (8 to 512 px), `frame: "head"` for a portrait, `face` for its expression, for your menus and icons |
+| `image(look, px, clip?, { costume, frame, face, gear, build, act })` | an `ImageBitmap` of an avatar (8 to 512 px), `frame: "head"` for a portrait, `face` for its expression, for your menus and icons |
 | `glow(view?)`, `night(level)` | self-lit parts after your own lighting pass, and lighting for dark scenes |
 | `preload(costume)`, `dispose()` | |
+
+### Hands and actions
+
+Optional fields of `set`. Leave one out and it ends, blending.
+
+| `set` field | |
+|---|---|
+| `hold` | what is in the hands: a name from `catalog().holds`, `{ left, right }` for two items, or an item of your own, `{ like, at, up, front, other, wide, sight, hang }` ([fields](AGENTS.md#holds)). `"left"`, `"right"` and `"both"` only keep those arms out in front |
+| `act` | what it does: a name from `catalog().acts`, or `{ name, time, seconds, side }`. `time` is how many seconds ago it began, `seconds` makes it last that long |
+| `aim` | raises what is held and points it: `{ yaw, pitch }` in radians, `{ x, y, z }` in the world, or `{}` for straight ahead. `ready` from 0 (lowered) to 1 (at the eye, the default) |
+| `crouch` | 0 to 1, standing, walking and in first person |
+| `heading` | the way it walks, in radians like `yaw`, when that is not where it faces: the legs step sideways or backwards. With `aim` it is read from the movement |
+| `view` | `"first"`: only this avatar's arms are drawn, in front of the camera you pass to `draw` |
 
 ### Posing, carrying and lighting
 
@@ -278,7 +374,7 @@ When following a world, a numeric `clipTime` on a followed entity is passed thro
 
 - `followPlayers(avatars, world, kind, options?)`: `follow` with each owner's `wb.player(sid).look` and `.name`.
 - `dashOnCue(avatars, world, cue = "dash")`: plays `dash` on an owner's avatar when their entity fires the cue; returns the unsubscribe.
-- `catalog()`: every hat, neck and face piece, top and pair of pants, the color count, costumes, clips, emotes and expressions this build knows.
+- `catalog()`: every hat, neck and face piece, top and pair of pants, the color count, costumes, clips, emotes, expressions, holds and acts this build knows.
 - `TOON`: the avatars' look in linear colour, `{ ink, inkWidth, inkNear, inkFar, sunDir, sun, shade, sky, ground }`. `TOON_GLSL`: the same as shader functions, `AVATAR_INK`, `avatarInk(viewPosition, viewNormal)` (where a hull vertex of the ink line goes), `avatarLight(normal)` (Word Bomb's daylight) and `avatarColor(linear)` (to the screen).
 - `measures(build?)`: the sizes of a [build](#builds-and-bending-limbs), for hit tests and props.
 - `emoteTiming(name)`: `{ seconds, face }` of an emote or clip.
@@ -295,6 +391,8 @@ Plain functions for your world's `step`, the same numbers on every machine (floa
 | `emote(me, input, options?)` | the rooms' emote input: a pressed emote goes in the `emote` field for 15 ticks, then a 45 tick wait |
 | `moveFields(axes?)`, `emoteFields()`, `emoteInputs(names?)` | the fields and inputs to declare |
 | `dashed(me, options?)` | true on the tick a dash starts |
+| `actTiming(name, hold?)` | `{ seconds, hit, every, stays, marks }` of an act: how long it takes, when it lands, how long one round of a repeating one is, whether it stays until you end it, and moments like `out` and `in` of a reload. `null` for an unknown name |
+| `HOLDS`, `ACTS` | every name |
 | `sin`, `cos`, `atan2`, `EMOTES`, `WALK` | |
 
 ### `@wordbombio/avatar-toolkit/files` (Node)
@@ -303,9 +401,13 @@ Plain functions for your world's `step`, the same numbers on every machine (floa
 
 ## Gallery
 
-Every animation and emote, with its time:
+24 players with their own outfits and name plates:
 
-![Every clip and emote](docs/every-emote.png)
+![24 players with their own outfits and name plates](docs/crowd.png)
+
+Emotes and the animations of Word Bomb's rooms, with their times:
+
+![Every emote and room animation](docs/every-emote.png)
 
 Every worn piece:
 
@@ -325,7 +427,7 @@ Clips and a dash, and the Haunted House monster costume:
 
 ## Building from source
 
-`npm run build` bundles the renderer from Word Bomb's client source next to this folder (`../wordbomb/client`, or `WORDBOMB_CLIENT`), with that checkout's Vite, and writes `dist/`. `npm test` runs the movement, catalog and asset name tests; `npm run typecheck` checks the types.
+`npm run build` bundles the renderer from Word Bomb's client source next to this folder (`../wordbomb/client`, or `WORDBOMB_CLIENT`), with that checkout's Vite, and writes `dist/` (`index.js`, `poses.js`, `move.js`) and `src/names.ts`, the names and times of all holds and acts. `npm test` runs the movement, catalog and asset name tests; `npm run typecheck` checks the types.
 
 ## License
 

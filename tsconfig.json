@@ -7,7 +7,8 @@
     "strict": true,
     "noEmit": true,
     "skipLibCheck": true,
-    "types": ["node"]
+    "types": ["node"],
+    "paths": { "wordbomb:renderer": ["./src/renderer.d.ts"] }
   },
   "include": ["src/**/*.ts", "test/**/*.ts"]
 }

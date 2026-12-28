@@ -2,6 +2,31 @@
 
 All notable changes to `@wordbombio/avatar-toolkit`. Versions follow [semver](https://semver.org).
 
+## 1.0.0 - 2026-12-29
+
+Avatars carry, use and aim things, sleep, climb and ride, and have arms of their own in first person. Nothing in your code has to change to update. The names of holds, acts and clips stay from here on, so `"^1.0.0"` in your `package.json` brings every later version.
+
+### Added
+
+- `hold` on `set()` takes the name of what is carried: 118 of them, from `"bucket"`, `"box"` and `"lantern"` to `"rifle"`, `"greatsword"` and `"wheelbarrow"`. Each has its own way to stand, walk and run with it. `{ right: "sword", left: "shield" }` holds two things, `{ like: "rifle", other, sight }` an item of your own.
+- `act` on `set()` and `avatars.act(id, name)`: 112 things to do, such as `attack`, `block`, `reload`, `throw`, `mine`, `pickup`, `eat`, `drink`, `hug` and `play`. They fit what is held. With `time` every screen shows the same moment.
+- `actTiming(name, hold?)`: how long an act takes and when it lands, also from `/move` for your server.
+- `view: "first"` on `set()` draws the player's own arms in front of your camera, with every hold and act, and `eyes(id)` gives the camera its place.
+- `aim` on `set()` raises what is held and points it at an angle or a spot, `crouch` bends the knees, `heading` lets the legs step sideways and backwards.
+- 36 clips: `floor`, `crossed`, `kneel`, `knees`, `squat`, `ride`, `pedal`, `sleep`, `curl`, `dead`, `prone`, `downed`, `crawl`, `climb`, `hang`, `pullup`, `pushup`, `situp`, `bench`, `yoga`, `skydive`, `fly`, `glide`, `float`, `jump`, `drop`, `slide`, `skate`, `board`, `limp`, `push`, `pull`, `panic`, `tired`, `sneak` and `balance`.
+- `pose(entity)` of `follow` may return an object with any field of `set`, so followed players can hold things too.
+- `image(..., { act })` draws a picture of an act.
+- `HOLDS`, `ACTS`, `catalog().holds` and `catalog().acts` list the names, and the types `Hold` and `Act` complete them in your editor.
+- `poses: true` in `createAvatars` loads the poses up front.
+- [AGENTS.md](AGENTS.md#poses) says for every hold how to model the item and which act is for what.
+
+### Changed
+
+- Avatars move into `sit`, `lie` and the other resting clips and get up from them, where they used to fade.
+- The poses are a file of their own, `poses.js` (33 KB packed), loaded when an avatar first needs it. `clientFiles()` ships it. If you copy the toolkit's files yourself, copy this one too.
+- `grip(id)` works without a side and then means the item in the hands.
+- An avatar that holds something costs about a quarter less time per frame.
+
 ## 0.6.0 - 2026-12-27
 
 ### Added

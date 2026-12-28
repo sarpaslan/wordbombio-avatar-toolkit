@@ -1,10 +1,11 @@
 import { AVATAR_ASSET_NAME, avatarAssetUrl, avatarCatalog, emoteInfo, createAvatars as render, measuresOf, NEAR_DEPTH as nearDepth, STAINS as stains, TOON as toon, TOON_GLSL as toonGlsl } from "wordbomb:renderer";
+import { ACTS, HOLDS } from "./move.js";
 import type { AvatarCatalog, EmoteInfo, Measures, StainFrom, ToonLook } from "./types.js";
 import type { AvatarHost, Avatars, AvatarStep, CreateOptions, FollowOptions, FollowWorld, FootstepOptions } from "./types.js";
 
 export type * from "./types.js";
-export { EMOTES, WALK, atan2, cos, dashed, emote, emoteFields, emoteInputs, moveFields, sin, slide, walk } from "./move.js";
-export type { Axes, Body, Bounds, Box, Circle, EmoteOptions, SlideOptions, Solid, Step, Stick, WalkOptions } from "./move.js";
+export { ACTS, EMOTES, HOLDS, WALK, actTiming, atan2, cos, dashed, emote, emoteFields, emoteInputs, moveFields, sin, slide, walk } from "./move.js";
+export type { ActTiming, Axes, Body, Bounds, Box, Circle, EmoteOptions, SlideOptions, Solid, Step, Stick, WalkOptions } from "./move.js";
 
 export const WORDBOMB_ORIGIN = "https://wordbomb.io";
 export const NEAR_DEPTH: number = nearDepth;
@@ -36,7 +37,7 @@ export function assetUrl(name: string, base: string = WORDBOMB_ORIGIN): string |
 }
 
 export function catalog(): AvatarCatalog {
-  return avatarCatalog();
+  return { ...avatarCatalog(), holds: [...HOLDS], acts: [...ACTS] };
 }
 
 export function emoteTiming(name: string): EmoteInfo | null {
@@ -87,7 +88,7 @@ function pickHost(options: CreateOptions): AvatarHost {
 export async function createAvatars(target: HTMLCanvasElement | WebGL2RenderingContext | null, options: CreateOptions = {}): Promise<Avatars> {
   const state = options.state ?? "restore";
   if (state !== "restore" && state !== "plain") throw new TypeError(`createAvatars: state is "restore" or "plain"`);
-  const avatars = await render(target, pickHost(options), { plain: state === "plain", extras: options.extras, limbs: options.limbs, smooth: options.smooth, lod: options.lod, tone: options.tone });
+  const avatars = await render(target, pickHost(options), { plain: state === "plain", extras: options.extras, limbs: options.limbs, smooth: options.smooth, lod: options.lod, poses: options.poses, tone: options.tone });
   const footsteps = avatars.footsteps.bind(avatars);
   const sound = wbMethod("playSound");
   const wordbombSteps = sound ? (step: AvatarStep) => void sound(step.sound, { volume: step.volume, rate: step.rate }) : null;

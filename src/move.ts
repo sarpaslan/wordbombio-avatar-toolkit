@@ -1,3 +1,6 @@
+export { ACTS, HOLDS, actTiming } from "./timing.js";
+export type { ActTiming } from "./timing.js";
+
 export type Axes = "xz" | "xy" | "xyz";
 
 export interface Body {
