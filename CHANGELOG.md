@@ -4,7 +4,7 @@ All notable changes to `@wordbombio/avatar-toolkit`. Versions follow [semver](ht
 
 ## 1.0.0 - 2026-12-29
 
-Avatars carry, use and aim things, sleep, climb and ride, and have arms of their own in first person. Nothing in your code has to change to update. The names of holds, acts and clips stay from here on, so `"^1.0.0"` in your `package.json` brings every later version.
+Avatars carry, use and aim things, sleep, climb and ride, and have arms of their own in first person. Nothing in your code has to change to update. The names of holds, acts and clips and the moments acts land stay from here on, so `"^1.0.0"` in your `package.json` brings every later version.
 
 ### Added
 
@@ -26,6 +26,10 @@ Avatars carry, use and aim things, sleep, climb and ride, and have arms of their
 - The poses are a file of their own, `poses.js` (33 KB packed), loaded when an avatar first needs it. `clientFiles()` ships it. If you copy the toolkit's files yourself, copy this one too.
 - `grip(id)` works without a side and then means the item in the hands.
 - An avatar that holds something costs about a quarter less time per frame.
+
+### Fixed
+
+- The shadows of avatars that stand close together no longer cut into each other.
 
 ## 0.6.0 - 2026-12-27
 

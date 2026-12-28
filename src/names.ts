@@ -41,7 +41,7 @@ export const ACT_LIST =
   "|reload 1.8 @1.3 out=.4 in=1.18|reload:pistol 1.3 @1.02 out=.26 in=.82|reload:shotgun 2.4 @.5 *.6 in=.5|reload:crossbow 1.2 @.7 cocked=.7 bolt=1" +
   "|reload:bow .6 @.5 arrow=.22|reload:launcher 1.8 @1.15 in=1.15|reload:heavy 2.8 @2.1 out=.7 in=2|equip .45 @.3|stow .3 @.24 !|inspect 2.2|twirl .7" +
   "|mine 1.5 @.25 *.5|chop 1.8 @.3 *.6|dig 2 @.45 *1|hammer 1.35 @.22 *.45|saw 1.8 *.6|sweep 2.2 *1.1|scrub 1.8 *.6|stir 2 *1|pour 1.4 @.5 !" +
-  "|pour:can 1.4 @.5 !|pour:bucket 1.4 @.5 !|paint 2.4 *1.2|type 1.6 *.8|write 1.8 *.9|cut 1.2 @.14 *.3|flip .7 @.22|crank 1.6 *.8|valve 2.4 *1.2" +
+  "|pour:can 1.4 @.5 !|pour:bucket 1.4 @.5 !|paint 4.8 *2.4|type 1.6 *.8|write 1.8 *.9|cut 1.2 @.14 *.3|flip .7 @.22|crank 1.6 *.8|valve 2.4 *1.2" +
   "|pump 1.6 @.4 *.8|row 3.2 @.5 *1.6|row:pole 3 @.3 *1.5|haul 2 @.35 *1|cast:rod 1 @.36 !|reel 1.6 *.4|yank .7 @.14|play 2 *1|play:guitar 2 *.5" +
   "|play:violin 2 *1|play:trumpet 2 *1|drum 2 *.5|use .45 @.16|knock .9 @.12 *.3|pickup .8 @.34|pickup:staff .62 @.34|pickup:spear .62 @.34" +
   "|pickup:pole .62 @.34|pickup:bow .62 @.34|pickup:bucket .62 @.34|pickup:lantern .62 @.34|pickup:cart .5 @.22|place:cart .5 @.22" +

@@ -184,7 +184,7 @@ The same names, the same item model, the player's own arms. They sway with the s
 
 The poses are a file of their own, `poses.js` (33 KB packed), that `clientFiles()` ships next to the rest. It loads the first time an avatar needs it, so a game without poses never fetches it. A game that starts with items in the hands passes `poses: true` to `createAvatars` and has them from the first frame.
 
-Names of holds, acts and clips stay, and so do the item sizes. With `"^1.0.0"` in your `package.json`, `npm update @wordbombio/avatar-toolkit` brings better poses and new ones without a change in your code.
+Names of holds, acts and clips stay, and so do the item sizes and the moments acts land. With `"^1.0.0"` in your `package.json`, `npm update @wordbombio/avatar-toolkit` brings better poses and new ones without a change in your code.
 
 ## How it fits together
 
@@ -401,29 +401,29 @@ Plain functions for your world's `step`, the same numbers on every machine (floa
 
 ## Gallery
 
-24 players with their own outfits and name plates:
+24 players with their own outfits and name plates, some with things in their hands, two of them dashing around:
 
-![24 players with their own outfits and name plates](docs/crowd.png)
+![24 players with their own outfits and name plates on a lawn, waving, dancing, reading, playing the guitar, painting and running](docs/crowd.webp)
 
-Emotes and the animations of Word Bomb's rooms, with their times:
+The emotes and the other animations of Word Bomb's rooms:
 
-![Every emote and room animation](docs/every-emote.png)
+![The 36 room animations, from wave, cheer, dance and laugh to sitting, driving, swimming, bowing and lying down](docs/emotes.webp)
+
+The monster of the Haunted House, `costume: "monster"`:
+
+![The purple monster with yellow horns standing, lurching, lunging, scaring and laughing next to small avatars](docs/monster.webp)
 
 Every worn piece:
 
-![Every worn piece](docs/every-outfit.png)
+![Every hat, neck piece, face piece, top and pants with its name](docs/every-outfit.webp)
 
-Portraits and stills for your own UI:
+Portraits and stills for your own UI, from `image()`:
 
-![Portraits](docs/portraits.png)
+![Head portraits with different faces, stills of clips and acts, and the monster](docs/portraits.webp)
 
 The emote fan on a phone, the stone theme, and on a desktop:
 
 <img src="docs/fan-phone-open.png" width="260" alt="Emote fan open in the bottom-right corner of a phone"> <img src="docs/fan-phone-stone-left.png" width="260" alt="Emote fan with a stone theme"> <img src="docs/fan-desktop-open.png" width="520" alt="Emote fan on a desktop">
-
-Clips and a dash, and the Haunted House monster costume:
-
-<img src="docs/clips-and-dash.png" width="420" alt="Avatars walking, sitting, reading, swimming and dashing"> <img src="docs/costume.png" width="420" alt="The monster costume among avatars">
 
 ## Building from source
 

@@ -171,7 +171,7 @@ Where to put what is worked on, for an avatar of size 1, from its feet. This is 
 | `type` | a desk 0.45 ahead, its top at y 0.35 |
 | `write` | paper 0.47 ahead, at y 0.26 for a pen with its tip 0.16 above the grip |
 | `drum` | a drum 0.45 ahead, its top at y 0.39 |
-| `paint` | a canvas standing 0.7 ahead, painted from y 0.5 to 0.7 |
+| `paint` | a canvas standing 0.8 ahead, painted from y 0.5 to 0.75 |
 | `crank` | turns around x at y 0.47, 0.46 ahead, its arm 0.13 long |
 | `valve` | a wheel facing the avatar, 0.42 ahead, its middle at y 0.55, 0.11 in radius |
 | `pump` | a bar 0.45 ahead that goes down from y 0.6 to 0.13 |
@@ -184,7 +184,7 @@ The new ones, by what they are for. `speed` moves the legs of those that travel.
 - Down: `dead` `downed` (crawls slowly) `prone` and `crawl` (both travel).
 - Climbing: `climb` (raise `y`, it follows the way up and down; a ladder 0.42 ahead, rungs every 0.3 from y 0.28, its rails outside x 0.3), `hang` and `pullup` (the bar 1.12 above the feet).
 - Moving: `sneak` `limp` `balance` `push` `pull` `panic` `slide` `skate` `board`, `jump` going up and `drop` falling.
-- Riding and flying: `ride` `pedal`, and `skydive` `fly` `glide` `float`.
+- Riding and flying: `ride` (astride: the top of the saddle 0.13 above `y`, at most 0.25 wide, the hands on the reins 0.42 ahead), `pedal` (the handlebar 0.38 ahead at y 0.5, its grips 0.48 apart), and `skydive` `fly` `glide` `float`.
 - Sport: `pushup` `situp` `bench`. `tired` for being out of breath.
 
 Going from standing to sitting, kneeling or lying and back is played for you when the clip changes, up to 1.5 from the old spot. `climb`, `crawl`, `hang`, `pullup`, `yoga`, the sport, the lying and the flying clips (not `float`) use both arms themselves: a held item stays in the hand and goes where the hand goes. In all others the arms carry on with `hold` and `act`.
