@@ -1,13 +1,13 @@
 export type Hold =
   | "item" | "tool" | "sword" | "dagger" | "spear" | "staff" | "wand" | "torch" | "flashlight" | "lantern" | "bucket" | "cup" | "bowl" | "platter"
   | "umbrella" | "flag" | "phone" | "microphone" | "shield" | "pistol" | "rifle" | "launcher" | "heavy" | "hose" | "bow" | "big" | "pole" | "rod"
-  | "box" | "tray" | "overhead" | "shoulder" | "cradle" | "book" | "camera" | "wheel" | "bar" | "cart" | "rope" | "spyglass" | "guitar" | "trumpet"
-  | "violin" | "axe" | "hatchet" | "pickaxe" | "hammer" | "wrench" | "hoe" | "sickle" | "bat" | "mace" | "club" | "brush" | "spoon" | "stick" | "pen"
-  | "saw" | "pan" | "knife" | "syringe" | "screwdriver" | "food" | "apple" | "ball" | "grenade" | "key" | "remote" | "radio" | "spraycan" | "medkit"
-  | "bag" | "suitcase" | "basket" | "can" | "mug" | "glass" | "bottle" | "potion" | "plate" | "balloon" | "sign" | "shotgun" | "smg" | "sniper"
-  | "crossbow" | "bazooka" | "minigun" | "chainsaw" | "extinguisher" | "greatsword" | "greataxe" | "sledgehammer" | "katana" | "broom" | "shovel"
-  | "mop" | "rake" | "oar" | "pitchfork" | "crate" | "present" | "barrel" | "pot" | "log" | "sack" | "baby" | "cat" | "map" | "tablet" | "newspaper"
-  | "binoculars" | "telescope" | "reins" | "handlebar" | "trolley" | "wheelbarrow" | "lute";
+  | "box" | "tray" | "overhead" | "shoulder" | "cradle" | "armful" | "book" | "camera" | "wheel" | "bar" | "cart" | "rope" | "spyglass" | "guitar"
+  | "trumpet" | "violin" | "axe" | "hatchet" | "pickaxe" | "hammer" | "wrench" | "hoe" | "sickle" | "bat" | "mace" | "club" | "brush" | "spoon"
+  | "stick" | "pen" | "saw" | "pan" | "knife" | "syringe" | "screwdriver" | "food" | "apple" | "ball" | "grenade" | "key" | "remote" | "radio"
+  | "spraycan" | "medkit" | "bag" | "suitcase" | "basket" | "can" | "mug" | "glass" | "bottle" | "potion" | "plate" | "balloon" | "sign" | "shotgun"
+  | "smg" | "sniper" | "crossbow" | "bazooka" | "minigun" | "chainsaw" | "extinguisher" | "greatsword" | "greataxe" | "sledgehammer" | "katana"
+  | "broom" | "shovel" | "mop" | "rake" | "oar" | "pitchfork" | "crate" | "present" | "barrel" | "pot" | "log" | "sack" | "baby" | "cat" | "map"
+  | "tablet" | "newspaper" | "binoculars" | "telescope" | "reins" | "handlebar" | "trolley" | "wheelbarrow" | "lute";
 
 export type Act =
   | "attack" | "attack2" | "attack3" | "heavy" | "charge" | "stab" | "bash" | "block" | "parry" | "kick" | "shove" | "hurt" | "stagger" | "roll"
@@ -24,7 +24,7 @@ export const HOLD_LIST =
   "|dagger knife syringe screwdriver|spear|staff|wand brush spoon stick pen|torch|flashlight|lantern|bucket medkit bag suitcase basket can" +
   "|cup mug glass bottle potion|bowl plate|platter|umbrella|flag balloon sign|phone remote|microphone|shield|pistol|rifle shotgun smg sniper crossbow" +
   "|launcher bazooka|heavy minigun chainsaw|hose extinguisher|bow|big greatsword greataxe sledgehammer katana|pole broom shovel mop rake oar pitchfork" +
-  "|rod|box crate present barrel pot|tray|overhead|shoulder log sack|cradle baby cat|book map tablet newspaper|camera binoculars|wheel" +
+  "|rod|box crate present barrel pot|tray|overhead|shoulder log sack|cradle baby cat|armful|book map tablet newspaper|camera binoculars|wheel" +
   "|bar reins handlebar|cart trolley wheelbarrow|rope|spyglass telescope|guitar lute|trumpet|violin";
 
 export const ACT_LIST =
