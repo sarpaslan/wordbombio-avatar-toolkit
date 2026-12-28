@@ -17,12 +17,12 @@ const CLIPS = [
   "dazed", "fall", "lie", "getup", "leap", "hatch", "drive", "sit", "perch", "lounge", "bathe", "swing",
   "coffin", "pole", "crystal", "present", "point", "peek", "bow", "lurch", "lunge", "read", "swim", "tread",
   "floor", "crossed", "kneel", "knees", "squat", "ride", "pedal", "sleep", "curl", "dead", "prone", "downed",
-  "crawl", "climb", "hang", "pullup", "pushup", "situp", "bench", "yoga", "skydive", "fly", "glide", "float",
+  "crawl", "climb", "hang", "pullup", "pushup", "situp", "bench", "yoga", "skydive", "dive", "fly", "glide", "float",
   "jump", "drop", "slide", "skate", "board", "limp", "push", "pull", "panic", "tired", "sneak", "balance",
 ] as const satisfies readonly Clip[];
 const EMOTES = ["wave", "cheer", "dance", "laugh", "sad", "shock", "boo"] as const satisfies readonly Emote[];
 const HOLDS_1_0 = (
-  "apple axe baby bag ball balloon bar barrel basket bat bazooka big binoculars book bottle bow bowl box " +
+  "apple armful axe baby bag ball balloon bar barrel basket bat bazooka big binoculars book bottle bow bowl box " +
   "broom brush bucket camera can cart cat chainsaw club cradle crate crossbow cup dagger extinguisher flag " +
   "flashlight food glass greataxe greatsword grenade guitar hammer handlebar hatchet heavy hoe hose item " +
   "katana key knife lantern launcher log lute mace map medkit microphone minigun mop mug newspaper oar " +

@@ -9,7 +9,7 @@ export type Clip =
   | "dazed" | "fall" | "lie" | "getup" | "leap" | "hatch" | "drive" | "sit" | "perch" | "lounge" | "bathe" | "swing"
   | "coffin" | "pole" | "crystal" | "present" | "point" | "peek" | "bow" | "lurch" | "lunge" | "read" | "swim" | "tread"
   | "floor" | "crossed" | "kneel" | "knees" | "squat" | "ride" | "pedal" | "sleep" | "curl" | "dead" | "prone" | "downed"
-  | "crawl" | "climb" | "hang" | "pullup" | "pushup" | "situp" | "bench" | "yoga" | "skydive" | "fly" | "glide" | "float"
+  | "crawl" | "climb" | "hang" | "pullup" | "pushup" | "situp" | "bench" | "yoga" | "skydive" | "dive" | "fly" | "glide" | "float"
   | "jump" | "drop" | "slide" | "skate" | "board" | "limp" | "push" | "pull" | "panic" | "tired" | "sneak" | "balance";
 
 export type Costume = "monster";
@@ -115,6 +115,7 @@ export interface ActSpec {
   time?: number;
   seconds?: number;
   side?: Side;
+  pause?: boolean;
 }
 
 export interface AimSpec {
@@ -124,6 +125,7 @@ export interface AimSpec {
   y?: number;
   z?: number;
   ready?: number;
+  draw?: number;
 }
 
 export interface ActOptions {
@@ -348,6 +350,7 @@ export interface Avatars {
   camera(follow: { x: number; y: number; z: number } | null): AvatarView;
   image(look: string, px: number, clip?: Clip | string, options?: ImageOptions): Promise<ImageBitmap>;
   plates(on: boolean): void;
+  origin(x: number, y: number, z: number): void;
   emote(id: string, name: Clip | string | null, options?: EmoteFace | null): void;
   emoteLabel(name: string): string;
   dash(id: string, seconds?: number): void;

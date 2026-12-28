@@ -1,6 +1,6 @@
 # Word Bomb Avatar Toolkit
 
-Put players' real Word Bomb avatars in your Word Bomb game mode. `@wordbombio/avatar-toolkit` draws them in your own WebGL2 scene with every body color, hat, neck piece, face piece, top and pair of pants Word Bomb has, plays every emote and animation of Word Bomb's avatar rooms, holds and uses 118 kinds of items in third and first person, and brings the rooms' name plates, emote fan, footsteps, dash dust, costumes and portraits. Its movement functions (walk, run, dash, sliding against walls) run inside your world's shared `step`, so they predict cleanly on every screen.
+Put players' real Word Bomb avatars in your Word Bomb game mode. `@wordbombio/avatar-toolkit` draws them in your own WebGL2 scene with every body color, hat, neck piece, face piece, top and pair of pants Word Bomb has, plays every emote and animation of Word Bomb's avatar rooms, holds and uses 119 kinds of items in third and first person, and brings the rooms' name plates, emote fan, footsteps, dash dust, costumes and portraits. Its movement functions (walk, run, dash, sliding against walls) run inside your world's shared `step`, so they predict cleanly on every screen.
 
 The core SDK, [`@wordbombio/sdk`](https://github.com/sarpaslan/wordbombio-sdk), only hands your client each player's look (`wb.player(sid).look`, with `avatars: true` in `bot.mode`). Everything that turns a look into an avatar is here.
 
@@ -224,6 +224,7 @@ Names of holds, acts and clips stay, and so do the item sizes and the moments ac
 | `set(id, { x, y, z, yaw, speed, clip?, clipTime?, hold?, act?, aim? })` | Yaw 0 faces +z. Speed selects idle, walk or run (from 3.4) unless a clip is supplied. For an explicit non-idle clip, set `clipTime` in seconds to sample its time-based motion. Omit it for normal playback. Locomotion strides still follow movement. More fields: [hands and actions](#hands-and-actions), [posing and lighting](#posing-carrying-and-lighting) |
 | `act(id, name, { seconds, side }?)` | plays one of `catalog().acts` once, on this screen; `null` stops it. `side: "left"` does it with the left hand |
 | `follow(world, kind, look, name?, options?)` | keeps one avatar per owner of `kind` (or per entity with `by: "entity"`), synced on every `draw`; `pose(entity)` returns a clip or an object with any `set` field (`{ clip, hold, act, aim }`), `dress` gives `AvatarOptions`, `emote` names a field that holds 1 to 7 |
+| `origin(x, y, z)` | for games that measure everything from the camera: the world position your coordinates are measured from in this frame. Call it before the frame's first `set`, so a moving camera doesn't look like moving avatars |
 | `draw(view, projection)` / `draw(camera(...))` | draws into your bound framebuffer after your scene |
 | `camera(follow)` | the rooms' camera: `{ view, projection }` gliding after a point |
 | `plates(on)` | name plates over named avatars |
@@ -252,7 +253,7 @@ Optional fields of `set`. Leave one out and it ends, blending.
 |---|---|
 | `hold` | what is in the hands: a name from `catalog().holds`, `{ left, right }` for two items, or an item of your own, `{ like, at, up, front, other, wide, sight, hang }` ([fields](AGENTS.md#holds)). `"left"`, `"right"` and `"both"` only keep those arms out in front |
 | `act` | what it does: a name from `catalog().acts`, or `{ name, time, seconds, side }`. `time` is how many seconds ago it began, `seconds` makes it last that long |
-| `aim` | raises what is held and points it: `{ yaw, pitch }` in radians, `{ x, y, z }` in the world, or `{}` for straight ahead. `ready` from 0 (lowered) to 1 (at the eye, the default) |
+| `aim` | raises what is held and points it: `{ yaw, pitch }` in radians, `{ x, y, z }` in the world, or `{}` for straight ahead. `ready` from 0 (lowered) to 1 (at the eye, the default). `draw` from 0 to 1 is how far a bow is drawn |
 | `crouch` | 0 to 1, standing, walking and in first person |
 | `heading` | the way it walks, in radians like `yaw`, when that is not where it faces: the legs step sideways or backwards. With `aim` it is read from the movement |
 | `view` | `"first"`: only this avatar's arms are drawn, in front of the camera you pass to `draw` |
