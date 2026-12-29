@@ -73,10 +73,12 @@ export default {
 ```js
 // client/main.js
 import { createAvatars, dashOnCue, followPlayers } from "@wordbombio/avatar-toolkit";
+import { createPace, guess } from "./_sdk/pace.js";
 import def from "./world.js";
 
 const canvas = document.querySelector("canvas");
-const gl = canvas.getContext("webgl2", { antialias: true });
+const pace = createPace(guess());
+const gl = canvas.getContext("webgl2", { antialias: pace.tier > 1 });
 await wb.ready;
 const world = await wb.world(def);
 world.input.bind(canvas);
@@ -89,9 +91,11 @@ avatars.fan(wb.me.sid, (name) => world.input.tap(name), { corner: "bottom-left" 
 dashOnCue(avatars, world);
 
 requestAnimationFrame(function frame(now) {
+  requestAnimationFrame(frame);
+  if (pace.skip(now)) return;
+  pace.frame(now);
   world.update(now);
-  const w = Math.round(canvas.clientWidth * devicePixelRatio);
-  const h = Math.round(canvas.clientHeight * devicePixelRatio);
+  const [w, h] = pace.size(canvas.clientWidth, canvas.clientHeight);
   if (canvas.width !== w || canvas.height !== h) {
     canvas.width = w;
     canvas.height = h;
@@ -101,11 +105,10 @@ requestAnimationFrame(function frame(now) {
   const eye = avatars.camera(world.mine);
   drawYourScene(eye.view, eye.projection);
   avatars.draw(eye);
-  requestAnimationFrame(frame);
 });
 ```
 
-`drawYourScene` stands for your own ground and props, drawn with the same matrices. That's the whole avatar side: everyone walks as their own avatar with a name plate, the fan (`Q`, `1` to `7`, or a tap) plays an emote that everyone sees, footsteps play Word Bomb's step sounds, and a dash stretches the avatar and kicks up dust.
+`_sdk/pace.js` comes with the SDK and picks a resolution the player's device can keep up with. `drawYourScene` stands for your own ground and props, drawn with the same matrices. That's the whole avatar side: everyone walks as their own avatar with a name plate, the fan (`Q`, `1` to `7`, or a tap) plays an emote that everyone sees, footsteps play Word Bomb's step sounds, and a dash stretches the avatar and kicks up dust.
 
 ## Poses
 
