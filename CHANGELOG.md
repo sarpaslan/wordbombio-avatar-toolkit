@@ -11,7 +11,7 @@ Avatars carry, use and aim things, sleep, climb and ride, and have arms of their
 - `hold` on `set()` takes the name of what is carried: 119 of them, from `"bucket"`, `"box"` and `"lantern"` to `"rifle"`, `"greatsword"` and `"wheelbarrow"`. Each has its own way to stand, walk and run with it. `{ right: "sword", left: "shield" }` holds two things, `{ like: "rifle", other, sight }` an item of your own.
 - `act` on `set()` and `avatars.act(id, name)`: 112 things to do, such as `attack`, `block`, `reload`, `throw`, `mine`, `pickup`, `eat`, `drink`, `hug` and `play`. They fit what is held. With `time` every screen shows the same moment.
 - `actTiming(name, hold?)`: how long an act takes and when it lands, also from `/move` for your server.
-- `view: "first"` on `set()` draws the player's own arms in front of your camera, with every hold and act, and `eyes(id)` gives the camera its place.
+- `view: "first"` on `set()` draws the player's own arms in front of your camera, with every hold and act, and `eyes(id)` gives the camera its place. The swings, steps, sway, landing and item changes are those of WobCraft.
 - `aim` on `set()` raises what is held and points it at an angle or a spot, `crouch` bends the knees, `heading` lets the legs step sideways and backwards.
 - 37 clips: `floor`, `crossed`, `kneel`, `knees`, `squat`, `ride`, `pedal`, `sleep`, `curl`, `dead`, `prone`, `downed`, `crawl`, `climb`, `hang`, `pullup`, `pushup`, `situp`, `bench`, `yoga`, `skydive`, `dive`, `fly`, `glide`, `float`, `jump`, `drop`, `slide`, `skate`, `board`, `limp`, `push`, `pull`, `panic`, `tired`, `sneak` and `balance`.
 - `draw` in `aim`: how far a bow is drawn, from 0 to 1. `pause: true` freezes an act for a hit-stop.
@@ -25,7 +25,7 @@ Avatars carry, use and aim things, sleep, climb and ride, and have arms of their
 ### Changed
 
 - Avatars move into `sit`, `lie` and the other resting clips and get up from them, where they used to fade.
-- The poses are a file of their own, `poses.js` (33 KB packed), loaded when an avatar first needs it. `clientFiles()` ships it. If you copy the toolkit's files yourself, copy this one too.
+- The poses are a file of their own, `poses.js` (34 KB packed), loaded when an avatar first needs it. `clientFiles()` ships it. If you copy the toolkit's files yourself, copy this one too.
 - `grip(id)` works without a side and then means the item in the hands.
 - `lod` also saves work for small avatars whose `hand`, `grip` or `joint` you read.
 - An avatar that holds something costs about a quarter less time per frame.

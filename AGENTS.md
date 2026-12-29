@@ -104,7 +104,7 @@ if (m) drawModel(rifle, m);
 | `overhead` | | both | above the head, its bottom at y 0, 0.46 wide |
 | `shoulder` | `log` `sack` | right | over the right shoulder, along z, 0.95 long and 0.18 thick |
 | `cradle` | `baby` `cat` | both | origin in its middle, 0.4 wide along x, the head toward +x |
-| `armful` | | left | one arm around it, the other hand free: `{ right: "pan", left: "armful" }`. Origin in its middle, up to 0.4 wide and 0.34 high, like a small barrel or two foods side by side that touch |
+| `armful` | | left | one arm around it, the other hand free: `{ right: "pan", left: "armful" }`. Origin in its middle, up to 0.4 wide and 0.34 high, like a small barrel or two foods side by side that overlap a little |
 | `book` | `map` `tablet` `newspaper` | both | the pages toward +z, the top toward +y, 0.35 to 0.45 wide |
 | `camera` | `binoculars` | both | the lens toward +z, 0.2 to 0.27 wide; `aim` brings it to the eyes |
 | `wheel` | | both | origin in its middle, 0.17 in radius, the front toward +z |
@@ -196,8 +196,11 @@ Going from standing to sitting, kneeling or lying and back is played for you whe
 - `view: "first"` draws only this avatar's arms, in front of the camera of `draw`. The camera is yours: `eyes(id)` gives its place right after `set` (0.735 up, lower with `crouch`), the direction is your own yaw and pitch.
 - Order in a frame: `set`, camera from `eyes`, your world, `draw(view, projection)`, then the item with `grip(id)` and the same camera inside `gl.depthRange(0, NEAR_DEPTH)`, so walls don't cut it.
 - The avatar's own skin and sleeves are on the arms, armour from `gear` too. Your game's items only need `grip(id)`.
-- `speed` moves the hands with the steps, at most about two steps a second each side. Leave it out if your players turned that off.
-- The arms look the same at every field of view and move in on narrow phone screens. Sway, steps, jumps and landing come from how the avatar and the camera move.
+- `speed` moves the hands with the steps, and running tilts the item and pumps the arms. Leave it out if your players turned that off. Don't shake your own camera with the steps as well.
+- Looking around, jumping, falling and landing move the hands by themselves, from how the avatar and the camera move. Add no sway, bob or tilt of your own to `grip(id)`.
+- With nothing in the hands the right fist rests low in the corner. A changed `hold` comes up from below by itself, no `equip` needed.
+- `act: "hurt"` jolts the hands. `climb`, `glide`, `hang`, `swim`, `dive`, `crawl`, `downed`, `ride`, `cheer`, `dance` and `laugh` move the hands their own way. An item stays in its hand, so skip drawing it where both hands are busy, as in `climb` and `glide`.
+- The arms look the same at every field of view and move in on narrow phone screens.
 - `aim: { ready: 1 }` brings the sights to the middle of the screen, `ready: 0` lowers the gun to the hip.
 - Only the player's own screen asks for `"first"`. Everybody else gets the same `hold`, `act` and `aim` without it, with `aim: { yaw, pitch }` from the player's view.
 

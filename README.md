@@ -178,11 +178,11 @@ drawModel(rifle, avatars.grip(wb.me.sid));
 gl.depthRange(0, 1);
 ```
 
-The same names, the same item model, the player's own arms. They sway with the steps and the view, and `aim.ready` brings the sights to the eye.
+The same names, the same item model, the player's own arms. They swing with the steps, lag behind when you turn, dip when you land and bring up what you switch to, and `aim.ready` brings the sights to the eye.
 
 ### Loading and updating
 
-The poses are a file of their own, `poses.js` (33 KB packed), that `clientFiles()` ships next to the rest. It loads the first time an avatar needs it, so a game without poses never fetches it. A game that starts with items in the hands passes `poses: true` to `createAvatars` and has them from the first frame.
+The poses are a file of their own, `poses.js` (34 KB packed), that `clientFiles()` ships next to the rest. It loads the first time an avatar needs it, so a game without poses never fetches it. A game that starts with items in the hands passes `poses: true` to `createAvatars` and has them from the first frame.
 
 Names of holds, acts and clips stay, and so do the item sizes and the moments acts land. With `"^1.0.0"` in your `package.json`, `npm update @wordbombio/avatar-toolkit` brings better poses and new ones without a change in your code.
 
