@@ -268,6 +268,7 @@ Every field is optional and belongs to one `set`: leave it out and it ends, blen
 
 | `set` field | |
 |---|---|
+| `sudden` | true fades straight into the next clip, where an avatar otherwise takes its time to sit or lie down and to get up. For somebody who is knocked over, pinned or dragged |
 | `carriedBy` | the id of the avatar that carries this one. The carrier bends down, lifts it in 0.8 s and holds it across both arms; it lies limp, and its head and feet swing with the steps. Leave the field out to have it laid down at its own `x`, `y`, `z` (use the `lie` clip there). For first person, pass a 4x4 matrix in place of the id: where the body rests in front of your camera |
 | `limp` | 0 to 1: how far the body stops holding itself up. Loose parts hang down and swing when it moves |
 | `at` | a 4x4 matrix that places the avatar's feet and axes, instead of `x`, `y`, `z` and `yaw`: a seat, a mount, a rope |
