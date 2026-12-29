@@ -7,6 +7,7 @@ All notable changes to `@wordbombio/avatar-toolkit`. Versions follow [semver](ht
 ### Fixed
 
 - `draw` and `glow` no longer ask the driver for the WebGL state they put back, which was most of what they cost in a game without `state: "plain"`: 12 avatars on a PC slowed 6 times take about 1.4 ms a frame instead of 4. Your state is still put back, and nothing in your code has to change.
+- Shaders are compiled once per context: the first portrait, a costume and a second `createAvatars` on the same context use the ones that are there, and the face picture is on the graphics card once.
 
 ## 1.0.1 - 2026-12-29
 
