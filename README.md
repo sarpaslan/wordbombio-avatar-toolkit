@@ -108,7 +108,7 @@ requestAnimationFrame(function frame(now) {
 });
 ```
 
-`_sdk/pace.js` comes with the SDK and picks a resolution the player's device can keep up with. `drawYourScene` stands for your own ground and props, drawn with the same matrices. That's the whole avatar side: everyone walks as their own avatar with a name plate, the fan (`Q`, `1` to `7`, or a tap) plays an emote that everyone sees, footsteps play Word Bomb's step sounds, and a dash stretches the avatar and kicks up dust.
+`_sdk/pace.js` comes with the SDK from 5.21 on and picks a resolution the player's device can keep up with. `drawYourScene` stands for your own ground and props, drawn with the same matrices. That's the whole avatar side: everyone walks as their own avatar with a name plate, the fan (`Q`, `1` to `7`, or a tap) plays an emote that everyone sees, footsteps play Word Bomb's step sounds, and a dash stretches the avatar and kicks up dust.
 
 ## Poses
 
