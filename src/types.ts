@@ -141,6 +141,7 @@ export interface AvatarPose {
   speed: number;
   clip?: Clip | string;
   clipTime?: number;
+  sudden?: boolean;
   hold?: Side | "both" | Held | HandsSpec | null;
   act?: Act | (string & {}) | ActSpec | null;
   aim?: AimSpec | null;
@@ -204,6 +205,7 @@ export interface FollowEntity {
   speed: number;
   fields?: Readonly<Record<string, number>>;
   clipTime?: number;
+  sudden?: boolean;
 }
 
 export interface FollowWorld {

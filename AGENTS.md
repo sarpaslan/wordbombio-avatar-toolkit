@@ -38,7 +38,7 @@
 ## Players and sync
 
 - `followPlayers(avatars, world, kind, { emote: "emote" })` is the usual call: one avatar per owner, its id the owner's sid, look and name asked again every sync, so a look that arrives late shows on the next frame.
-- `follow(world, kind, look, name, { by: "entity" })` makes one avatar per entity (id `#<entity id>`), for creatures. `pose(entity)` returns a clip name, or an object with any field of `set`: `{ clip, hold, act, aim, crouch, light }`, and then only `x`, `y`, `z`, `yaw`, `speed` and `clipTime` come from the entity. When it returns nothing, or you give none, every field of `set` the entity has counts, `at`, `hold` and `face` too: call your own fields something else, or return `{}`. `dress(entity)` returns `{ costume, size, eyes }`.
+- `follow(world, kind, look, name, { by: "entity" })` makes one avatar per entity (id `#<entity id>`), for creatures. `pose(entity)` returns a clip name, or an object with any field of `set`: `{ clip, hold, act, aim, crouch, light }`, and then only `x`, `y`, `z`, `yaw`, `speed`, `clipTime` and `sudden` come from the entity. When it returns nothing, or you give none, every field of `set` the entity has counts, `at`, `hold` and `face` too: call your own fields something else, or return `{}`. `dress(entity)` returns `{ costume, size, eyes }`.
 - Emotes play on the screen that calls `emote`. To show one to everyone, put it in a field (the `emote` helper) and give `follow` the field name; a change to 1 to 7 plays `emotes[v - 1]`. First sight plays nothing.
 - Emotes show while the avatar stands (speed under 1, no clip or `idle`); walking hides them while their time runs on. Any of `clips` can be played as a one-shot with `emote(id, clip)`; `emoteTiming(clip)` gives its time and face.
 - An item in a hand: [Poses](#poses). `hand(id, side)` gives the raw hand bone (arm hanging: x the avatar's left, y up the arm, z front; squashed and stretched with the hand).
@@ -192,7 +192,7 @@ The new ones, by what they are for. `speed` moves the legs of those that travel.
 - Riding and flying: `ride` (astride: the top of the saddle 0.13 above `y`, at most 0.25 wide, the hands on the reins 0.42 ahead), `pedal` (the handlebar 0.38 ahead at y 0.5, its grips 0.48 apart), `skydive` `fly` `glide` `float`, and `dive` for swimming under water, level with its head in front.
 - Sport: `pushup` `situp` `bench`. `tired` for being out of breath.
 
-Going from standing to sitting, kneeling or lying and back is played for you when the clip changes, up to 1.5 from the old spot. `climb`, `crawl`, `hang`, `pullup`, `yoga`, the sport, the lying and the flying clips (not `float`) use both arms themselves: a held item stays in the hand and goes where the hand goes. In all others the arms carry on with `hold` and `act`.
+Going from standing to sitting, kneeling or lying and back is played for you when the clip changes, up to 1.5 from the old spot. That takes up to 1.25 s and suits somebody who does it on purpose. For somebody who is knocked over, pinned, dragged or jumps into a vehicle give `sudden: true`: while it is there, a change of clip fades straight into the new clip, in 0.35 s at most. `climb`, `crawl`, `hang`, `pullup`, `yoga`, the sport, the lying and the flying clips (not `float`) use both arms themselves: a held item stays in the hand and goes where the hand goes. In all others the arms carry on with `hold` and `act`.
 
 ### First person
 
