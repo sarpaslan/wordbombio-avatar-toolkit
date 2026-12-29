@@ -2,6 +2,12 @@
 
 All notable changes to `@wordbombio/avatar-toolkit`. Versions follow [semver](https://semver.org).
 
+## 1.0.1 - 2026-12-29
+
+### Fixed
+
+- `selfie`: the hand is closer, so the arm no longer comes loose from the shoulder.
+
 ## 1.0.0 - 2026-12-29
 
 Avatars carry, use and aim things, sleep, climb and ride, and have arms of their own in first person. Nothing in your code has to change to update. The names of holds, acts and clips and the moments acts land stay from here on, so `"^1.0.0"` in your `package.json` brings every later version.
