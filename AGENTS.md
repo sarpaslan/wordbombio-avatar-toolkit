@@ -38,7 +38,7 @@
 ## Players and sync
 
 - `followPlayers(avatars, world, kind, { emote: "emote" })` is the usual call: one avatar per owner, its id the owner's sid, look and name asked again every sync, so a look that arrives late shows on the next frame.
-- `follow(world, kind, look, name, { by: "entity" })` makes one avatar per entity (id `#<entity id>`), for creatures. `pose(entity)` returns a clip name, or an object with any field of `set`: `{ clip, hold, act, aim, crouch, light }`. `dress(entity)` returns `{ costume, size, eyes }`.
+- `follow(world, kind, look, name, { by: "entity" })` makes one avatar per entity (id `#<entity id>`), for creatures. `pose(entity)` returns a clip name, or an object with any field of `set`: `{ clip, hold, act, aim, crouch, light }`, and then only `x`, `y`, `z`, `yaw`, `speed` and `clipTime` come from the entity. When it returns nothing, or you give none, every field of `set` the entity has counts, `at`, `hold` and `face` too: call your own fields something else, or return `{}`. `dress(entity)` returns `{ costume, size, eyes }`.
 - Emotes play on the screen that calls `emote`. To show one to everyone, put it in a field (the `emote` helper) and give `follow` the field name; a change to 1 to 7 plays `emotes[v - 1]`. First sight plays nothing.
 - Emotes show while the avatar stands (speed under 1, no clip or `idle`); walking hides them while their time runs on. Any of `clips` can be played as a one-shot with `emote(id, clip)`; `emoteTiming(clip)` gives its time and face.
 - An item in a hand: [Poses](#poses). `hand(id, side)` gives the raw hand bone (arm hanging: x the avatar's left, y up the arm, z front; squashed and stretched with the hand).
