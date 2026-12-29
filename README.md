@@ -195,7 +195,7 @@ Names of holds, acts and clips stay, and so do the item sizes and the moments ac
 - **The renderer** is built from Word Bomb's own client code, the code its avatar rooms and houses draw with, so avatars here look and move exactly as they do there.
 - **Art loads by name.** Inside a room the toolkit asks Word Bomb's page for each file with `wb.asset(name)`: the body, the face atlas, only the pieces players wear (2 to 9 KB each) and a costume's file the first time it's asked for. The page answers from Word Bomb's own files and also hands over its current list of pieces, so clothing Word Bomb ships after your release still draws. Body colors are built into each toolkit release, so update the toolkit when Word Bomb adds colors: until then a new color draws as an old one (white past the last). Outside a room (`source: "files"`) it fetches the same files from `base`.
 - **GL state stays yours.** `draw` is one merged draw call for up to 48 avatars on your context, depth-tested against your scene, and every piece of WebGL state it touches is put back.
-- **A lost WebGL context is handled.** The avatars come back by themselves, with their names, clothes and poses. You only make your own scene again on `webglcontextrestored` ([more](AGENTS.md#drawing)).
+- **A lost WebGL context is handled.** The avatars come back by themselves, with their names, clothes and poses. For your own scene, call `preventDefault()` on `webglcontextlost` and make it again on `webglcontextrestored` ([more](AGENTS.md#drawing)).
 
 ## API
 
