@@ -208,7 +208,7 @@ Names of holds, acts and clips stay, and so do the item sizes and the moments ac
 | `base` | `"https://wordbomb.io"` | where `"files"` fetches from, like `"http://localhost:5173"` |
 | `labels` | Word Bomb's | emote names for the fan, `{ emotes, wave, cheer, ... }` |
 | `poses` | `false` | `true`: load the [poses](#poses) right away instead of when an avatar first needs them |
-| `state` | `"restore"` | `"restore"`: `draw` reads the WebGL state it touches and puts it back. `"plain"`: `draw` asks WebGL nothing, which saves about 1 ms a frame on a PC and more on a phone; you hand over plain state and get plain state back ([what that means](AGENTS.md#drawing)) |
+| `state` | `"restore"` | `"restore"`: `draw` puts back the WebGL state it touches, so your scene need not set anything again. It follows that state through your context's own methods, so it is about as fast as `"plain"`. `"plain"`: `draw` keeps nothing; you hand over plain state and get plain state back ([what that means](AGENTS.md#drawing)) |
 | `limbs` | `false` | `true`: soft elbows and knees, [builds](#builds-and-bending-limbs) and points for the feet |
 | `smooth` | `false` | `true`: a finer body for an avatar taller than about 170 px on the screen. About 20 MB on the graphics card, so for good devices |
 | `lod` | `false` | `true`: avatars under about 70 px get a lighter body and a new pose every second or third frame, the ones out of view none |

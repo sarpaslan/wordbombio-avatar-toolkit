@@ -2,6 +2,12 @@
 
 All notable changes to `@wordbombio/avatar-toolkit`. Versions follow [semver](https://semver.org).
 
+## Unreleased
+
+### Fixed
+
+- `draw` and `glow` no longer ask the driver for the WebGL state they put back, which was most of what they cost in a game without `state: "plain"`: 12 avatars on a PC slowed 6 times take about 1.4 ms a frame instead of 4. Your state is still put back, and nothing in your code has to change.
+
 ## 1.0.1 - 2026-12-29
 
 ### Fixed
