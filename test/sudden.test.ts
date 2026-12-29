@@ -1,67 +1,14 @@
 import assert from "node:assert/strict";
-import { existsSync } from "node:fs";
-import { readFile } from "node:fs/promises";
 import { it } from "node:test";
-import type { AvatarPose, Avatars, CreateOptions, FollowEntity } from "../src/types.js";
-
-interface Kit {
-  assetUrl(name: string): string | null;
-  createAvatars(gl: object, options: CreateOptions): Promise<Avatars>;
-}
-
-const built = new URL("../dist/client/index.js", import.meta.url);
-const files = new URL("../../wordbomb/client/public/", import.meta.url);
-const missing = !existsSync(built) ? "run npm run build first" : !existsSync(files) ? "Word Bomb's client isn't next to this folder" : false;
+import type { AvatarPose, FollowEntity } from "../src/types.js";
+import { EYE, LENS, missing, stage } from "./stage.js";
 
 const FPS = 60;
 const DOWN = 0.5;
 const UP = 2.5;
-const EYE = [1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, -2, 0, -9, 1];
-const LENS = [1, 0, 0, 0, 0, 1, 0, 0, 0, 0, -1, -1, 0, 0, -0.2, 0];
-
-class Canvas extends EventTarget {
-  width = 640;
-  height = 360;
-  private gl: Gl | null = null;
-
-  getContext(kind: string): object {
-    return kind === "webgl2" ? this.gl ??= new Gl(this) : new Proxy({}, { get: () => () => ({ width: 8, data: [] }), set: () => true });
-  }
-}
-
-class Gl {
-  readonly drawingBufferWidth = 640;
-  readonly drawingBufferHeight = 360;
-
-  constructor(readonly canvas: Canvas) { }
-
-  getParameter(): number { return 4096; }
-  getExtension(): null { return null; }
-  isContextLost(): boolean { return false; }
-  getProgramParameter(_: unknown, name: string): number | boolean { return name.startsWith("ACTIVE_") ? 0 : true; }
-}
-Object.setPrototypeOf(Gl.prototype, new Proxy({}, {
-  get: (_, name) => typeof name !== "string" || name === "renderer" ? undefined : /^[A-Z]/.test(name) ? name : () => ({}),
-}));
 
 it("takes its time to lie down and get up, and changes at once while sudden is there", { skip: missing }, async (t) => {
-  let now = 0;
-  t.mock.method(performance, "now", () => now);
-  Object.assign(globalThis, {
-    HTMLCanvasElement: Canvas,
-    WebGL2RenderingContext: Gl,
-    document: { hidden: false, createElement: () => new Canvas() },
-    createImageBitmap: async () => ({ width: 8, height: 8, close() { } }),
-    wb: {
-      asset: async (name: string) => {
-        const url = kit.assetUrl(name);
-        if (!url) throw new Error(`no file ${name}`);
-        return new Uint8Array(await readFile(new URL(`.${new URL(url).pathname}`, files))).buffer;
-      },
-    },
-  });
-  const kit: Kit = await import(built.href);
-  const avatars = await kit.createAvatars(new Canvas().getContext("webgl2"), { state: "plain", poses: true });
+  const { avatars, at: clock } = await stage(t, {});
 
   const clip = (time: number) => time >= DOWN && time < UP ? "lie" : "idle";
   const spot = (owner: string, kind: string, x: number): FollowEntity => ({ owner, kind, x, y: 0, z: 0, yaw: 0, speed: 0 });
@@ -77,7 +24,7 @@ it("takes its time to lie down and get up, and changes at once while sudden is t
   const heights = new Map<string, number[]>();
   for (let frame = 0; frame < 4 * FPS; frame++) {
     time = frame / FPS;
-    now = time * 1000;
+    clock(time);
     slow.clip = bare.clip = clip(time);
     const pose: AvatarPose = { x: 4, y: 0, z: 0, yaw: 0, speed: 0, clip: clip(time) };
     avatars.set("set", { ...pose, sudden: true });
